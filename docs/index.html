@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Invoice-A4 免登录电子发票精准查重台账 &amp; A4 一页两张省纸报销拼版工具</title>
-  <meta name="description" content="免登录、零上传云端：支持 8/20 位全电发票唯一号码精准去重（同金额不同单号绝不误杀！），一键导出财务报销 Excel/CSV 台账与标准 A4 300DPI 上下两联虚线裁切打印版。单页拼版免费，Pro ¥18 永久买断。">
+  <title>Invoice-A4 真数电票 PDF 精准查重台账 &amp; A4 2合1 / 4合1 矢量省纸报销拼版工具</title>
+  <meta name="description" content="免登录、零上传云端：内置本地 pdf.js 与 pdf-lib 引擎，直读真实数电票 .pdf 提取 20 位唯一票号精准去重（同额异号绝不误杀！），保留税局红章与二维码矢量嵌入导出 A4 2合1 / 4合1 报销 PDF。单品 ¥18 买断，全站通票 ¥39 / $14.99。">
   <link rel="canonical" href="https://a3152557994-ship-it.github.io/invoice-a4/">
   <link rel="stylesheet" href="./style.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "Invoice-A4 Offline E-Invoice Deduplicator & 2-Up A4 Print Layout",
+    "name": "Invoice-A4 True PDF E-Invoice Deduplicator & Vector A4 2-Up / 4-Up Layout",
     "operatingSystem": "macOS, iOS, iPadOS, Windows",
     "applicationCategory": "FinanceApplication",
-    "description": "Zero-login local electronic invoice exact-number deduplication ledger and 300DPI A4 two-up reimbursement print sheet generator.",
+    "description": "Zero-login local electronic invoice PDF text-layer deduplication ledger and lossless vector A4 2-up & 4-up reimbursement PDF generator.",
     "offers": {
       "@type": "Offer",
       "price": "18.00",
@@ -29,23 +29,23 @@
       <div class="brand">
         <span class="logo-box">票A4</span>
         <div>
-          <span class="brand-title">Invoice-A4 电子发票查重与一页两联拼版</span>
-          <span class="brand-sub">免登录 · 零上传隐私版 · 20位全电票精准去重 · 300DPI 财务级省纸排版</span>
+          <span class="brand-title">Invoice-A4 真数电票 PDF 查重与矢量拼版</span>
+          <span class="brand-sub">免登录 · 零上传 · 保留税局红章二维码无损嵌入 · A4 2合1 / 4合1 标准报销 PDF</span>
         </div>
       </div>
       <div class="top-links">
-        <a href="#a4PreviewSection" class="btn-secondary btn-sm">A4 两联打印预览</a>
-        <a href="#proSection" class="pro-badge">单页免费 · Pro ¥18 永久买断</a>
+        <a href="#a4PreviewSection" class="btn-secondary btn-sm">A4 2合1 / 4合1 预览</a>
+        <button id="openCheckoutTopBtn" type="button" class="pro-badge-btn">💎 Pro ¥18 · 全站通票 ¥39</button>
       </div>
     </div>
   </header>
 
   <main class="container">
     <section class="hero">
-      <span class="hero-pill">直击财务痛点：同金额打车票绝不误判重复 · 导 1 页绝不锁会员 · 不绑手机号零上传</span>
-      <h1>拖入发票秒级按「唯一票号」查重，<br>自动排好标准 A4 上下两联（带裁切虚线 + 报销汇总条）</h1>
+      <span class="hero-pill">真 PDF 矢量引擎：保留监制红章与二维码无限放大不糊 · 同金额打车票绝不误判重复</span>
+      <h1>拖入真实电子发票 .PDF 秒级按「唯一票号」排雷，<br>一键导出标准 A4 2合1（上下两联）与 4合1（四宫格）真 PDF</h1>
       <p class="hero-desc">
-        针对某竞品「把连续两天 ¥38 打车票误杀成重复」「导 1 张也逼开会员」痛点重构：严格按 8/20 位发票唯一号码核验，单张 A4（上下两联共 2 张票）高清导出永久免费！
+        内置本地 <code>pdf.js</code> 文本层提取与 <code>pdf-lib</code> 原始发票矢量缩放嵌入引擎：100% 保留税局监制章、销方专用章与二维码！第 1 页 A4 2合1（拼 2 张发票）真 PDF 导出永久免费！
       </p>
     </section>
 
@@ -53,26 +53,30 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <span class="eyebrow">STEP 1 · 批量导入或一键实测样张</span>
-          <h2>导入电子发票图片 / XML / 文本元数据（100% 浏览器本地解析）</h2>
+          <span class="eyebrow">STEP 1 · 批量拖入真实电子发票 .PDF / 图片 / XML</span>
+          <h2>本地 pdf.js 解析真实数电票（提取 20 位发票号、日期、金额、购销双方）</h2>
         </div>
         <div class="head-actions">
-          <button id="load4SamplesBtn" class="btn-primary" type="button">⚡ 一键加载 4 张仿真发票（测同额放行 + 真重拦截）</button>
+          <button id="load4SamplesBtn" class="btn-primary" type="button">⚡ 一键加载 4 张真实数电票 PDF（测同额放行 + 真重拦截）</button>
           <button id="clearAllBtn" class="btn-ghost btn-sm" type="button">清空列表</button>
         </div>
       </div>
 
       <div class="import-grid">
         <label class="dropzone" id="dropzone">
-          <input id="invoiceFilesInput" type="file" accept="image/*,.xml,.txt,.pdf" multiple hidden>
-          <div class="drop-title">📥 点击选择或批量拖入电子发票图片 / XML / 文本文件</div>
-          <div class="drop-sub">支持数电票 20 位号码与传统 8 位发票号码；文件名含票号/金额可自动识别，也可在下方台账直接微调</div>
+          <input id="invoiceFilesInput" type="file" accept="application/pdf,.pdf,image/*,.xml,.txt" multiple hidden>
+          <div class="drop-title">📥 点击选择或批量拖入真实电子发票 .PDF 原件 / 图片 / XML</div>
+          <div class="drop-sub">自动使用 pdf.js 提取 20 位数电票或传统代码+号码，并以 300DPI 原样渲染红章票面；拼版导出时采用 pdf-lib 矢量无损嵌入</div>
         </label>
 
         <div class="paste-box">
-          <textarea id="pasteMetaInput" rows="4" placeholder="也可直接粘贴电子发票复制出的文字（支持一次粘贴多张，用空行分隔）：&#10;发票号码：26312000000108523911&#10;开票日期：2026年11月10日  价税合计（小写）¥38.00"></textarea>
-          <button id="parsePasteBtn" class="btn-secondary btn-sm" type="button">➕ 解析文本并加入台账</button>
+          <textarea id="pasteMetaInput" rows="4" placeholder="也可粘贴电子发票文本快速补录台账（空行分隔多张）：&#10;发票号码：26312000000108523911&#10;开票日期：2026年11月10日  价税合计（小写）¥38.00"></textarea>
+          <button id="parsePasteBtn" class="btn-secondary btn-sm" type="button">➕ 解析文本生成标准票据加入台账</button>
         </div>
+      </div>
+
+      <div id="parseStatusBanner" class="status-banner">
+        ✅ 本地离线 PDF 引擎就绪（零云端上传）。已加载真实矢量电子发票样张。
       </div>
 
       <div class="meta-bar">
@@ -107,7 +111,7 @@
               <th>发票唯一号码 (可编辑)</th>
               <th>开票日期</th>
               <th>费用类别</th>
-              <th>销售方 / 项目明细</th>
+              <th>购买方 / 销售方与明细</th>
               <th>税额</th>
               <th>价税合计 (元)</th>
               <th>操作</th>
@@ -118,14 +122,20 @@
       </div>
     </section>
 
-    <!-- STEP 3: A4 300DPI 2-UP PRINT LAYOUT -->
+    <!-- STEP 3: A4 2-UP & 4-UP VECTOR PDF LAYOUT -->
     <section id="a4PreviewSection" class="card">
       <div class="card-head">
         <div>
-          <span class="eyebrow">STEP 3 · 标准 A4 (2480×3508 · 300DPI) 上下两联省纸拼版</span>
-          <h2>A4 一页两张打印预览（含中间裁切虚线 &amp; 页脚报销人汇总条）</h2>
+          <span class="eyebrow">STEP 3 · 标准 A4 (595.28×841.89 pt / 300DPI) 矢量合拼预览</span>
+          <h2>支持「A4 2合1（上下两联）」与「A4 4合1（四宫格省纸版）」一键切换</h2>
         </div>
-        <div class="page-switcher" id="a4PageSwitcher"></div>
+        <div class="layout-controls">
+          <div class="mode-switch">
+            <button type="button" id="mode2UpBtn" class="active">📄 A4 2合1（上下两联）</button>
+            <button type="button" id="mode4UpBtn">田 A4 4合1（四宫格 · Pro）</button>
+          </div>
+          <div class="page-switcher" id="a4PageSwitcher"></div>
+        </div>
       </div>
 
       <div class="a4-stage">
@@ -133,9 +143,10 @@
       </div>
 
       <div class="export-actions">
-        <button id="downloadPage1FreeBtn" class="btn-primary btn-lg" type="button">⬇️ 免费下载第 1 页 A4 两联 300DPI 高清图 (PNG)</button>
-        <button id="printPage1FreeBtn" class="btn-secondary btn-lg" type="button">🖨️ 免登录直接打印第 1 页 A4</button>
-        <button id="exportAllPdfProBtn" class="btn-accent btn-lg" type="button">🔒 批量导出全部多页 A4 300DPI 拼版 PDF (Pro ¥18)</button>
+        <button id="exportFreePage1PdfBtn" class="btn-primary btn-lg" type="button">⬇️ 免费导出第 1 页 A4 2合1 矢量 PDF（最多2张）</button>
+        <button id="downloadPage1FreeBtn" class="btn-secondary" type="button">🖼️ 免费下载第 1 页 300DPI PNG</button>
+        <button id="printPage1FreeBtn" class="btn-secondary" type="button">🖨️ 免登录打印第 1 页</button>
+        <button id="exportAllPdfProBtn" class="btn-accent btn-lg" type="button">🔒 批量导出全部 A4 2合1 / 4合1 矢量 PDF (Pro ¥18)</button>
       </div>
     </section>
 
@@ -144,28 +155,28 @@
       <div class="pro-grid">
         <div>
           <span class="eyebrow">ONE-TIME BUYOUT · 财务报销终身省心</span>
-          <h2>Invoice-A4 Pro 完整版：<span class="price-em">¥18 永久买断</span></h2>
-          <p class="pro-sub">单页 A4（拼 2 张发票）永久免费且无强制登录；月度/差旅多张发票汇总报销，仅需 ¥18 一次买断终身无限用：</p>
+          <h2>Invoice-A4 Pro：<span class="price-em">¥18 单品买断</span> · 全站通票 <span class="price-em">¥39 / $14.99</span></h2>
+          <p class="pro-sub">免费版支持唯一票号防重台账 + 第 1 页 A4 2合1 真矢量 PDF 导出；月度多张发票汇总报销与 4合1 四宫格省纸版，仅需 ¥18 一次买断（或 ¥39 / $14.99 全站通票）：</p>
           <ul class="pro-perks">
+            <li>✅ <strong>pdf-lib 原始发票矢量无损合拼多页 A4 2合1 &amp; 4合1（四宫格）标准 PDF</strong>（红章、二维码与细小字号无限放大不糊）</li>
             <li>✅ <strong>无限张数电子发票批量查重 + 一键导出防科学计数法 Excel/CSV 财务报销台账</strong></li>
-            <li>✅ <strong>一键离线生成多页 300DPI 标准 A4 上下两联拼版 PDF</strong>（20 张发票秒压成 10 页清晰 A4）</li>
-            <li>✅ <strong>纯离线 Ed25519 公钥验签激活</strong>：发票金额与抬头绝不出本机浏览器</li>
+            <li>✅ <strong>可选 <code>¥39 / $14.99</code> 全站通票 (<code>p="*"</code>)</strong>：一枚激活码同时解锁 Invoice-A4 + Seal-PDF 等全站工具</li>
           </ul>
           <div class="mail-order">
-            <p>📬 下单获取永久激活码（邮件注明 <strong><code>invoice-a4</code></strong>，¥18 买断）：</p>
-            <div class="mail-links">
-              <a href="mailto:3152557994@qq.com?subject=Purchase%20invoice-a4%20Pro%20(%C2%A518)&body=%E4%BD%A0%E5%A5%BD%EF%BC%8C%E6%88%91%E6%83%B3%E8%B4%AD%E4%B9%B0%20invoice-a4%20Pro%20%E6%B0%B8%E4%B9%85%E6%BF%80%E6%B4%BB%E7%A0%81%EF%BC%88%C2%A518%E4%B9%B0%E6%96%AD%EF%BC%89%E3%80%82">📧 3152557994@qq.com</a>
-              <a href="mailto:a3152557994@gmail.com?subject=Purchase%20invoice-a4%20Pro%20(%C2%A518)&body=Hello%2C%20I%20would%20like%20to%20buy%20an%20invoice-a4%20Pro%20lifetime%20license%20(%C2%A518).">📧 a3152557994@gmail.com</a>
+            <div class="checkout-cta-row">
+              <button id="openSingleCheckoutBtn" type="button" class="btn-primary">🛒 选购 Invoice-A4 单品买断 (¥18)</button>
+              <button id="openAllAccessCheckoutBtn" type="button" class="btn-dark">🌟 选购全站通票 (¥39 / $14.99)</button>
             </div>
+            <p class="small-note">点击打开统一收银台：支持<strong>一键复制订单口令</strong>、<strong>客服 QQ <code>3152557994</code></strong> 与双邮箱极速通道，支持 <code>OPC1.</code> 激活码当场验签秒解锁。</p>
           </div>
         </div>
 
         <div class="license-panel">
           <div class="lic-head">
             <span id="proDot" class="lic-dot"></span>
-            <strong id="proStateLabel">当前：免费版（第 1 页 A4 两联高清导出永久免费）</strong>
+            <strong id="proStateLabel">当前：免费版（查重台账与第 1 页 A4 2合1 真 PDF 导出永久免费）</strong>
           </div>
-          <label for="licenseCodeInput">OPC1. 离线激活码</label>
+          <label for="licenseCodeInput">输入 OPC1. 激活码（支持单品码与 p="*" 全站通票码）</label>
           <div class="lic-row">
             <input id="licenseCodeInput" type="text" placeholder="OPC1.eyJ2IjoxLCJwIjoiaW52b2ljZS1hNCIs..." autocomplete="off">
             <button id="verifyBtn" class="btn-primary" type="button">验证激活</button>
@@ -176,13 +187,71 @@
     </section>
   </main>
 
+  <!-- UNIFIED CHECKOUT MODAL -->
+  <div id="checkoutModal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">UNIFIED CHECKOUT · 离线公钥验签直通车</span>
+          <h3 id="checkoutModalTitle">获取激活码 / 当场解锁 Pro</h3>
+        </div>
+        <button id="closeCheckoutModalBtn" type="button" class="modal-close" aria-label="关闭弹窗">✕</button>
+      </div>
+
+      <div class="plan-grid">
+        <button type="button" id="planSingleCard" class="plan-card active" data-plan="single">
+          <span class="plan-tag">当前工具永久买断</span>
+          <strong class="plan-title">Invoice-A4 单品 Pro</strong>
+          <span class="plan-price">¥18 <small>一次性买断</small></span>
+          <span class="plan-desc">永久解锁多张批量 A4 2合1 / 4合1 矢量 PDF 导出与财务 Excel/CSV 台账（<code>p="invoice-a4"</code>）</span>
+        </button>
+
+        <button type="button" id="planAllAccessCard" class="plan-card" data-plan="all_access">
+          <span class="plan-tag best">超值推荐 · 通享全站</span>
+          <strong class="plan-title">OPC 全站通票 All-Access</strong>
+          <span class="plan-price">¥39 <small>/ $14.99 永久通票</small></span>
+          <span class="plan-desc">一枚通用激活码（<code>p="*"</code>）永久解锁 Invoice-A4 + Seal-PDF 等全站全部工具</span>
+        </button>
+      </div>
+
+      <div class="order-box">
+        <div class="order-box-head">
+          <span>① 一键复制下方订单口令，发给客服获取激活码：</span>
+          <button type="button" id="copyOrderCmdBtn" class="btn-primary btn-sm">📋 一键复制订单口令</button>
+        </div>
+        <div id="orderCommandBox" class="order-code"></div>
+      </div>
+
+      <div class="channel-box">
+        <div class="channel-title">② 选择任意联系方式发送口令（零空链 · 点击即复制）：</div>
+        <div class="channel-grid">
+          <button type="button" id="copyQqBtn" class="btn-secondary btn-sm">💬 复制客服 QQ：3152557994</button>
+          <button type="button" id="copyQqMailBtn" class="btn-secondary btn-sm">📧 复制 QQ 邮箱：3152557994@qq.com</button>
+          <button type="button" id="copyGmailBtn" class="btn-secondary btn-sm">🌐 复制 Gmail：a3152557994@gmail.com</button>
+          <a id="mailtoQuickQqLink" class="btn-ghost btn-sm" href="mailto:3152557994@qq.com">✉️ 唤起本地邮件发送</a>
+        </div>
+        <p id="copyFeedbackMsg" class="copy-feedback" aria-live="polite"></p>
+      </div>
+
+      <div class="modal-activate-box">
+        <label for="modalLicenseInput">③ 已拿到 <code>OPC1.</code> 激活码？直接粘贴秒级解锁：</label>
+        <div class="lic-row">
+          <input id="modalLicenseInput" type="text" placeholder="粘贴 OPC1. 开头的激活码（单品码或全站通票码均可）" autocomplete="off">
+          <button type="button" id="modalVerifyBtn" class="btn-primary">⚡ 验签秒解锁</button>
+        </div>
+        <p id="modalVerifyHint" class="small-note">采用浏览器原生 WebCrypto Ed25519 离线验签，发票数据零上传。</p>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
     <div class="container">
-      <p>Invoice-A4 电子发票查重与省纸拼版工具 · 100% 本地浏览器运行，零服务器上传，守护企业与个人财务隐私。</p>
-      <p>联系邮箱：<a href="mailto:3152557994@qq.com">3152557994@qq.com</a> / <a href="mailto:a3152557994@gmail.com">a3152557994@gmail.com</a> · <a href="./llms.txt">llms.txt</a></p>
+      <p>Invoice-A4 真数电票查重与矢量拼版工具 · 100% 本地浏览器运行（pdf.js + pdf-lib），零服务器上传，守护企业与个人财务隐私。</p>
+      <p>客服 QQ：3152557994 · 联系邮箱：<a href="mailto:3152557994@qq.com">3152557994@qq.com</a> / <a href="mailto:a3152557994@gmail.com">a3152557994@gmail.com</a> · <a href="./llms.txt">llms.txt</a></p>
     </div>
   </footer>
 
+  <script src="./vendor/pdf-lib.min.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

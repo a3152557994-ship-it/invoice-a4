@@ -1,11 +1,16 @@
 /**
- * Invoice-A4 — Zero-Login Local Electronic Invoice Exact Deduplication Ledger & A4 300DPI 2-Up Print Engine
+ * Invoice-A4 — Zero-Login Local Electronic Invoice Exact Deduplication Ledger & True Vector A4 2-Up / 4-Up PDF Engine
  * Works identically in Node.js (ESM) and modern browsers (<script type="module">).
- * Zero external dependencies. Zero server uploads.
+ * Powered by local pdf.js (text extraction + 300DPI preview) and pdf-lib (lossless vector embedPdf imposition).
  */
 
 export const PUBLIC_SPKI_BASE64 = "MCowBQYDK2VwAyEAP5NCVP7CT0tgaGLSGMe4r87SjYRWTM6gN6igBZYSXys=";
 export const PRODUCT_SLUG = "invoice-a4";
+export const SINGLE_PRICE_LABEL = "¥18";
+export const ALL_ACCESS_PRICE_LABEL = "¥39 / $14.99";
+export const SUPPORT_QQ = "3152557994";
+export const SUPPORT_EMAIL_QQ = "3152557994@qq.com";
+export const SUPPORT_EMAIL_GMAIL = "a3152557994@gmail.com";
 
 export const A4_300DPI = {
   width: 2480,
@@ -14,17 +19,37 @@ export const A4_300DPI = {
   ptHeight: 841.89,
 };
 
-// ---- Built-in 4 Realistic Electronic Invoice Samples ----
+export function buildOrderCommand(plan = "single", slug = PRODUCT_SLUG) {
+  if (plan === "all_access") {
+    return `【OPC全站通票订单】选购 p="*" 全站通票 (${ALL_ACCESS_PRICE_LABEL})，当前入口：${slug}，请发送通用 OPC1. 离线激活码。`;
+  }
+  return `【单品买断订单】选购 ${slug} Pro 永久买断版 (${SINGLE_PRICE_LABEL})，请发送 ${slug} 专属 OPC1. 离线激活码。`;
+}
+
+// ---- Built-in 4 Realistic Electronic Invoice Specs (Generated as Real Vector PDFs via pdf-lib) ----
 export const BUILTIN_INVOICE_SAMPLES = [
   {
     id: "sample-didi-day1",
-    fileName: "滴滴出行电子发票_26312000000108523911_38.00.pdf",
+    fileName: "滴滴出行数电票_26312000000108523911_38.00.pdf",
+    invoiceTitle: "电子发票（普通发票）",
+    invoiceNumber: "26312000000108523911",
+    issueDate: "2026年11月10日",
+    buyerName: "上海瀚海数字科技有限公司",
+    buyerTaxId: "91310115MA1K88990X",
+    sellerName: "北京小桔新能源汽车科技有限公司",
+    sellerTaxId: "91110108MA0199223B",
+    itemName: "*运输服务*客运服务费",
+    preTaxAmount: 36.89,
+    taxAmount: 1.11,
+    totalAmount: 38.0,
+    totalAmountCn: "叁拾捌圆整",
+    remark: "虹桥火车站-张江高科园区通勤",
     rawText: [
       "电子发票（普通发票）",
       "发票号码：26312000000108523911",
       "开票日期：2026年11月10日",
       "购买方信息 名称：上海瀚海数字科技有限公司 统一社会信用代码/纳税人识别号：91310115MA1K88990X",
-      "销售方信息 名称：北京小桔新能源汽车科技有限公司（滴滴出行） 统一社会信用代码/纳税人识别号：91110108MA0199223B",
+      "销售方信息 名称：北京小桔新能源汽车科技有限公司 统一社会信用代码/纳税人识别号：91110108MA0199223B",
       "项目名称：*运输服务*客运服务费",
       "合计 金额：¥36.89 税额：¥1.11",
       "价税合计（大写）：叁拾捌圆整 （小写）¥38.00",
@@ -33,13 +58,26 @@ export const BUILTIN_INVOICE_SAMPLES = [
   },
   {
     id: "sample-didi-day2-same-amount",
-    fileName: "滴滴出行电子发票_26312000000108599402_38.00.pdf",
+    fileName: "滴滴出行数电票_26312000000108599402_38.00.pdf",
+    invoiceTitle: "电子发票（普通发票）",
+    invoiceNumber: "26312000000108599402",
+    issueDate: "2026年11月11日",
+    buyerName: "上海瀚海数字科技有限公司",
+    buyerTaxId: "91310115MA1K88990X",
+    sellerName: "北京小桔新能源汽车科技有限公司",
+    sellerTaxId: "91110108MA0199223B",
+    itemName: "*运输服务*客运服务费",
+    preTaxAmount: 36.89,
+    taxAmount: 1.11,
+    totalAmount: 38.0,
+    totalAmountCn: "叁拾捌圆整",
+    remark: "次日同路线打车（同金额异票号·正常放行）",
     rawText: [
       "电子发票（普通发票）",
       "发票号码：26312000000108599402",
       "开票日期：2026年11月11日",
       "购买方信息 名称：上海瀚海数字科技有限公司 统一社会信用代码/纳税人识别号：91310115MA1K88990X",
-      "销售方信息 名称：北京小桔新能源汽车科技有限公司（滴滴出行） 统一社会信用代码/纳税人识别号：91110108MA0199223B",
+      "销售方信息 名称：北京小桔新能源汽车科技有限公司 统一社会信用代码/纳税人识别号：91110108MA0199223B",
       "项目名称：*运输服务*客运服务费",
       "合计 金额：¥36.89 税额：¥1.11",
       "价税合计（大写）：叁拾捌圆整 （小写）¥38.00",
@@ -49,12 +87,25 @@ export const BUILTIN_INVOICE_SAMPLES = [
   {
     id: "sample-didi-true-duplicate",
     fileName: "微信卡包重复导出_26312000000108523911.pdf",
+    invoiceTitle: "电子发票（普通发票）",
+    invoiceNumber: "26312000000108523911",
+    issueDate: "2026年11月10日",
+    buyerName: "上海瀚海数字科技有限公司",
+    buyerTaxId: "91310115MA1K88990X",
+    sellerName: "北京小桔新能源汽车科技有限公司",
+    sellerTaxId: "91110108MA0199223B",
+    itemName: "*运输服务*客运服务费",
+    preTaxAmount: 36.89,
+    taxAmount: 1.11,
+    totalAmount: 38.0,
+    totalAmountCn: "叁拾捌圆整",
+    remark: "邮箱与微信卡包重复导入同一张票（自动拦截）",
     rawText: [
       "电子发票（普通发票）",
       "发票号码：26312000000108523911",
       "开票日期：2026年11月10日",
       "购买方信息 名称：上海瀚海数字科技有限公司 统一社会信用代码/纳税人识别号：91310115MA1K88990X",
-      "销售方信息 名称：北京小桔新能源汽车科技有限公司（滴滴出行） 统一社会信用代码/纳税人识别号：91110108MA0199223B",
+      "销售方信息 名称：北京小桔新能源汽车科技有限公司 统一社会信用代码/纳税人识别号：91110108MA0199223B",
       "项目名称：*运输服务*客运服务费",
       "合计 金额：¥36.89 税额：¥1.11",
       "价税合计（大写）：叁拾捌圆整 （小写）¥38.00",
@@ -64,6 +115,19 @@ export const BUILTIN_INVOICE_SAMPLES = [
   {
     id: "sample-hotel-trip",
     fileName: "华住全季差旅住宿票_26442000000291847560_426.00.pdf",
+    invoiceTitle: "电子发票（增值税专用发票）",
+    invoiceNumber: "26442000000291847560",
+    issueDate: "2026年11月14日",
+    buyerName: "上海瀚海数字科技有限公司",
+    buyerTaxId: "91310115MA1K88990X",
+    sellerName: "深圳华住酒店管理有限公司",
+    sellerTaxId: "91440300MA5F11228U",
+    itemName: "*住宿服务*差旅住宿费",
+    preTaxAmount: 401.89,
+    taxAmount: 24.11,
+    totalAmount: 426.0,
+    totalAmountCn: "肆佰贰拾陆圆整",
+    remark: "深圳客户拜访出差住宿1晚",
     rawText: [
       "电子发票（增值税专用发票）",
       "发票号码：26442000000291847560",
@@ -292,7 +356,7 @@ export async function verifyLicenseToken(token, options = {}) {
   }
 }
 
-// ---- 1. Electronic Invoice Metadata Parser (8-Digit VAT & 20-Digit All-Digital 数电票) ----
+// ---- 1. Electronic Invoice Metadata Parser + Spatial pdf.js Text Extractor ----
 
 export function inferExpenseCategory(itemName = "", sellerName = "") {
   const combined = `${itemName} ${sellerName}`;
@@ -311,18 +375,81 @@ function roundMoney(n) {
 }
 
 /**
- * Extract structured electronic invoice metadata from pasted/extracted text, XML, or filename.
+ * Reconstruct clean reading-order & spatial left/right zone text from `pdf.js` `page.getTextContent().items`.
+ * Handles split single-glyph CJK labels ("发" "票" "号" "码") and side-by-side Buyer (left) / Seller (right) columns.
+ */
+export function reconstructPdfInvoiceText(items = [], pageWidthPt = 595.28) {
+  const validItems = items
+    .filter((it) => it && typeof it.str === "string" && it.str.trim().length > 0)
+    .map((it) => {
+      const tr = Array.isArray(it.transform) ? it.transform : [1, 0, 0, 1, 0, 0];
+      return {
+        str: it.str,
+        x: Number(tr[4] || 0),
+        y: Number(tr[5] || 0),
+        w: Number(it.width || 0),
+        h: Math.abs(Number(tr[0] || it.height || 10)),
+      };
+    });
+
+  if (validItems.length === 0) return "";
+
+  // Group into horizontal rows by PDF y coordinate (tolerance 4.5pt), top-to-bottom
+  validItems.sort((a, b) => (Math.abs(b.y - a.y) > 4.5 ? b.y - a.y : a.x - b.x));
+  const rows = [];
+  for (const item of validItems) {
+    const lastRow = rows[rows.length - 1];
+    if (lastRow && Math.abs(lastRow.y - item.y) <= 4.5) {
+      lastRow.items.push(item);
+    } else {
+      rows.push({ y: item.y, items: [item] });
+    }
+  }
+
+  const lines = [];
+  const leftZoneLines = [];
+  const rightZoneLines = [];
+  const midX = pageWidthPt * 0.48;
+
+  for (const row of rows) {
+    row.items.sort((a, b) => a.x - b.x);
+    let lineStr = "";
+    let prevEnd = null;
+    for (const it of row.items) {
+      if (prevEnd !== null) {
+        const gap = it.x - prevEnd;
+        // Join tightly spaced CJK glyphs cleanly; insert space across wider column jumps
+        if (gap > Math.max(8, it.h * 0.85)) {
+          lineStr += "  ";
+        }
+      }
+      lineStr += it.str;
+      prevEnd = it.x + (it.w > 0 ? it.w : it.str.length * it.h * 0.6);
+    }
+    lines.push(lineStr);
+
+    const leftText = row.items.filter((i) => i.x < midX).map((i) => i.str).join("");
+    const rightText = row.items.filter((i) => i.x >= midX).map((i) => i.str).join("");
+    if (/名\s*称\s*[:：]/.test(leftText)) leftZoneLines.push(`购买方${leftText}`);
+    if (/名\s*称\s*[:：]/.test(rightText)) rightZoneLines.push(`销售方${rightText}`);
+  }
+
+  return [...leftZoneLines, ...rightZoneLines, ...lines].join("\n");
+}
+
+/**
+ * Extract structured electronic invoice metadata from PDF text content, XML, or filename.
  */
 export function parseInvoiceMetadata(rawText = "", fileName = "") {
   const text = `${String(rawText || "")}\n${String(fileName || "")}`;
 
-  // 1. Invoice Number: prioritize 20-digit all-digital e-invoice (数电票), then labeled 8-digit classic number
+  // 1. Invoice Number: prioritize 20-digit all-digital e-invoice (数电票), then classic 8-digit VAT number
   let invoiceNumber = "";
   let invoiceCode = "";
 
-  const labeled20 = /发票号码\s*[:：]?\s*(\d{20})\b/.exec(text);
+  const labeled20 = /发\s*票\s*号\s*码\s*[:：]?\s*(\d{20})\b/.exec(text);
   const any20 = /(?:^|[^\d])(\d{20})(?!\d)/.exec(text);
-  const labeled8 = /发票号码\s*[:：]?\s*(\d{8})\b/.exec(text);
+  const labeled8 = /发\s*票\s*号\s*码\s*[:：]?\s*(\d{8})\b/.exec(text);
   const xmlNum = /<(?:InvoiceNumber|Fphm|fphm)>\s*(\d{8,20})\s*<\//i.exec(text);
 
   if (labeled20) {
@@ -338,13 +465,13 @@ export function parseInvoiceMetadata(rawText = "", fileName = "") {
     if (fn8) invoiceNumber = fn8[1];
   }
 
-  const codeMatch = /发票代码\s*[:：]?\s*(\d{10,12})\b/.exec(text);
+  const codeMatch = /发\s*票\s*代\s*码\s*[:：]?\s*(\d{10,12})\b/.exec(text);
   if (codeMatch) invoiceCode = codeMatch[1];
 
   // 2. Issue Date -> YYYY-MM-DD
   let issueDate = "";
   const dateCn = /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/.exec(text);
-  const dateIso = /(?:开票日期\s*[:：]?\s*)?(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(text);
+  const dateIso = /(?:开\s*票\s*日\s*期\s*[:：]?\s*)?(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(text);
   if (dateCn) {
     issueDate = `${dateCn[1]}-${dateCn[2].padStart(2, "0")}-${dateCn[3].padStart(2, "0")}`;
   } else if (dateIso) {
@@ -357,13 +484,13 @@ export function parseInvoiceMetadata(rawText = "", fileName = "") {
   let taxAmount = 0;
 
   const totalLabeled =
-    /价税合计[\s\S]{0,48}?(?:（小写）|\(小写\)|小写)?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/i.exec(text) ||
+    /价\s*税\s*合\s*计[\s\S]{0,60}?(?:（\s*小\s*写\s*）|\(\s*小\s*写\s*\)|小\s*写)\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/i.exec(text) ||
+    /（\s*小\s*写\s*）\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/i.exec(text) ||
     /<(?:TotalTax-IncludedAmount|Jshj|TotalAmount)>\s*([0-9]+(?:\.[0-9]{1,2})?)\s*<\//i.exec(text);
 
   if (totalLabeled) {
     totalAmount = roundMoney(totalLabeled[1]);
   } else {
-    // Fallback: largest currency figure with ¥/￥ or filename _38.00
     const yenMatches = Array.from(text.matchAll(/[¥￥]\s*([0-9]+(?:\.[0-9]{1,2})?)/g)).map((m) =>
       roundMoney(m[1])
     );
@@ -376,14 +503,14 @@ export function parseInvoiceMetadata(rawText = "", fileName = "") {
   }
 
   const taxLabeled =
-    /合计[\s\S]{0,40}?金额\s*[:：]?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)[\s\S]{0,24}?税额\s*[:：]?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/i.exec(
+    /合\s*计[\s\S]{0,48}?金\s*额\s*[:：]?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)[\s\S]{0,30}?税\s*额\s*[:：]?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/i.exec(
       text
     );
   if (taxLabeled) {
     preTaxAmount = roundMoney(taxLabeled[1]);
     taxAmount = roundMoney(taxLabeled[2]);
   } else {
-    const singleTax = /税额(?:合计)?\s*[:：]?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/.exec(text);
+    const singleTax = /税\s*额(?:合\s*计)?\s*[:：]?\s*[¥￥]?\s*([0-9]+(?:\.[0-9]{1,2})?)/.exec(text);
     if (singleTax) taxAmount = roundMoney(singleTax[1]);
     preTaxAmount = totalAmount >= taxAmount ? roundMoney(totalAmount - taxAmount) : totalAmount;
   }
@@ -393,24 +520,28 @@ export function parseInvoiceMetadata(rawText = "", fileName = "") {
   let sellerName = "";
 
   const buyerMatch =
-    /购买方(?:信息)?[\s\S]{0,40}?名称\s*[:：]\s*([^\s\n统一纳税]+)/.exec(text) ||
-    /购\s*买\s*方\s*名\s*称\s*[:：]\s*([^\n\r]+)/.exec(text);
+    /购\s*买\s*方\s*名\s*称\s*[:：]\s*([^\s\n\r统一纳税销售]+)/.exec(text) ||
+    /购\s*买\s*方(?:信\s*息)?[\s\S]{0,42}?名\s*称\s*[:：]\s*([^\s\n统一纳税销售]+)/.exec(text);
   if (buyerMatch) buyerName = buyerMatch[1].trim();
 
   const sellerMatch =
-    /销售方(?:信息)?[\s\S]{0,40}?名称\s*[:：]\s*([^\s\n统一纳税]+)/.exec(text) ||
-    /销\s*售\s*方\s*名\s*称\s*[:：]\s*([^\n\r]+)/.exec(text);
+    /销\s*售\s*方\s*名\s*称\s*[:：]\s*([^\s\n\r统一纳税]+)/.exec(text) ||
+    /销\s*售\s*方(?:信\s*息)?[\s\S]{0,42}?名\s*称\s*[:：]\s*([^\s\n统一纳税]+)/.exec(text);
   if (sellerMatch) sellerName = sellerMatch[1].trim();
 
   // 5. Item Detail (*大类*明细)
   let itemName = "";
   const starItem = /(\*[^*\n]{1,20}\*[^\s\n¥￥0-9]{1,28})/.exec(text);
-  const labeledItem = /项目名称\s*[:：]\s*([^\n\r]+)/.exec(text);
+  const labeledItem = /项\s*目\s*名\s*称\s*[:：]\s*([^\s\n\r]+)/.exec(text);
   if (labeledItem) itemName = labeledItem[1].trim();
   else if (starItem) itemName = starItem[1].trim();
 
   const category = inferExpenseCategory(itemName, sellerName);
-  const invoiceType = invoiceNumber.length === 20 ? "数电票(20位)" : invoiceNumber.length === 8 ? "增值税电票(8位)" : "手工/待核票据";
+  const invoiceType = invoiceNumber.length === 20
+    ? "数电票(20位)"
+    : invoiceNumber.length === 8
+      ? "增值税电票(8位)"
+      : "手工/待核票据";
 
   return {
     invoiceNumber,
@@ -428,6 +559,41 @@ export function parseInvoiceMetadata(rawText = "", fileName = "") {
   };
 }
 
+/**
+ * Use real `pdf.js` `page.getTextContent()` to parse all pages of an electronic invoice `.pdf` binary.
+ */
+export async function extractInvoicesFromPdfBytes(pdfjsLib, pdfBytes, fileName = "invoice.pdf", options = {}) {
+  const docParams = {
+    data: pdfBytes.slice(),
+    useSystemFonts: true,
+  };
+  if (options.cMapUrl) {
+    docParams.cMapUrl = options.cMapUrl;
+    docParams.cMapPacked = true;
+  }
+  const pdfDoc = await pdfjsLib.getDocument(docParams).promise;
+  const extracted = [];
+
+  for (let p = 1; p <= pdfDoc.numPages; p += 1) {
+    const page = await pdfDoc.getPage(p);
+    const vp1 = page.getViewport({ scale: 1 });
+    const tc = await page.getTextContent();
+    const reconstructedText = reconstructPdfInvoiceText(tc.items, vp1.width);
+    const pageLabelName = pdfDoc.numPages > 1 ? `${fileName}#P${p}` : fileName;
+    const parsed = parseInvoiceMetadata(reconstructedText, pageLabelName);
+
+    extracted.push({
+      ...parsed,
+      pdfBytes,
+      pdfPageIndex: p - 1,
+      ptWidth: vp1.width,
+      ptHeight: vp1.height,
+      extractedRawText: reconstructedText,
+    });
+  }
+  return extracted;
+}
+
 // ---- 2. Exact Invoice-Number Deduplication Engine ----
 
 export function buildCanonicalInvoiceKey(inv) {
@@ -437,10 +603,6 @@ export function buildCanonicalInvoiceKey(inv) {
   return code ? `${code}-${num}` : num;
 }
 
-/**
- * Deduplicate invoices strictly by canonical unique invoice number (`invoiceCode` + `invoiceNumber`).
- * NEVER flags two distinct invoice numbers as duplicate merely because `totalAmount` or `sellerName` matches!
- */
 export function deduplicateInvoices(invoices = []) {
   const seenKeyToFirstIndex = new Map();
   const amountToValidKeys = new Map();
@@ -489,8 +651,6 @@ export function deduplicateInvoices(invoices = []) {
     };
   });
 
-  // Annotate valid invoices that share the exact same amount with another distinct invoice number
-  // so finance reviewers clearly see both are legitimate separate rides/meals!
   for (const item of annotated) {
     if (!item.isDuplicate && item.canonicalKey) {
       const distinctKeysAtSameAmount = amountToValidKeys.get(item.totalAmount.toFixed(2));
@@ -529,7 +689,6 @@ export function deduplicateInvoices(invoices = []) {
 
 function csvEscape(val) {
   const s = String(val ?? "");
-  // Prevent Excel scientific notation mangling on 20-digit invoice numbers by prefixing tab when all-digits >= 12
   if (/^\d{12,}$/.test(s)) {
     return `"\t${s}"`;
   }
@@ -614,38 +773,33 @@ export function generateReimbursementCsv(dedupResult, meta = {}) {
       .join(",")
   );
 
-  // Prepend UTF-8 BOM so Microsoft Excel / WPS opens Chinese cleanly
   return "\uFEFF" + lines.join("\r\n");
 }
 
-// ---- 4. Standard A4 300DPI 2-Up (一页两张上下两联) Coordinate & Print Layout Engine ----
+// ---- 4. Standard A4 300DPI 2-Up (上下两联) & 4-Up (四宫格省纸版) Layout Engine ----
 
 export function fitInvoiceAspectContain(srcWidth, srcHeight, slotBox) {
   const sw = Math.max(1, Number(srcWidth));
   const sh = Math.max(1, Number(srcHeight));
   const scale = Math.min(slotBox.width / sw, slotBox.height / sh);
-  const drawWidth = Math.round(sw * scale);
-  const drawHeight = Math.round(sh * scale);
-  const drawX = Math.round(slotBox.x + (slotBox.width - drawWidth) / 2);
-  const drawY = Math.round(slotBox.y + (slotBox.height - drawHeight) / 2);
+  const drawWidth = Math.round(sw * scale * 100) / 100;
+  const drawHeight = Math.round(sh * scale * 100) / 100;
+  const drawX = Math.round((slotBox.x + (slotBox.width - drawWidth) / 2) * 100) / 100;
+  const drawY = Math.round((slotBox.y + (slotBox.height - drawHeight) / 2) * 100) / 100;
   return { drawX, drawY, drawWidth, drawHeight, scale };
 }
 
-/**
- * Compute exact 300DPI A4 (`2480 × 3508 px`) 2-up top/bottom layout, dashed center cut line,
- * and bottom reimbursement summary bar for any list of valid invoices.
- */
 export function computeA4TwoUpLayout(validInvoices = [], options = {}) {
   const pageWidth = Number(options.pageWidth ?? A4_300DPI.width);
   const pageHeight = Number(options.pageHeight ?? A4_300DPI.height);
-  const marginX = Math.round(pageWidth * 0.048); // ~119px (~10mm safe print margin)
-  const marginTop = Math.round(pageHeight * 0.032); // ~112px
-  const footerHeight = Math.round(pageHeight * 0.046); // ~161px summary bar at bottom
-  const marginBottom = Math.round(pageHeight * 0.026); // ~91px
+  const marginX = Math.round(pageWidth * 0.048);
+  const marginTop = Math.round(pageHeight * 0.032);
+  const footerHeight = Math.round(pageHeight * 0.046);
+  const marginBottom = Math.round(pageHeight * 0.026);
 
   const usableHeight = pageHeight - marginTop - footerHeight - marginBottom;
   const centerCutY = Math.round(marginTop + usableHeight / 2);
-  const cutZoneHalfGap = Math.round(pageHeight * 0.014); // ~49px breathing room around dashed cut line
+  const cutZoneHalfGap = Math.round(pageHeight * 0.014);
 
   const slotWidth = pageWidth - marginX * 2;
   const topSlot = {
@@ -684,6 +838,7 @@ export function computeA4TwoUpLayout(validInvoices = [], options = {}) {
     const pageSubtotal = roundMoney(pair.reduce((s, inv) => s + Number(inv.totalAmount || 0), 0));
 
     pages.push({
+      mode: "2up",
       pageNumber: p + 1,
       totalPages: pageCount,
       pageWidth,
@@ -695,6 +850,7 @@ export function computeA4TwoUpLayout(validInvoices = [], options = {}) {
         dashPattern: [18, 14],
         label: "✂ 沿此虚线裁切 · A4 一页两联省纸装订线",
       },
+      verticalCutLine: null,
       slots: [
         { ...topSlot, invoice: pair[0] || null },
         { ...bottomSlot, invoice: pair[1] || null },
@@ -712,6 +868,7 @@ export function computeA4TwoUpLayout(validInvoices = [], options = {}) {
   }
 
   return {
+    mode: "2up",
     dpi: 300,
     pageWidth,
     pageHeight,
@@ -722,7 +879,427 @@ export function computeA4TwoUpLayout(validInvoices = [], options = {}) {
   };
 }
 
-// ---- 5. Offline Multi-Page PDF 1.4 Generator (for 300DPI A4 Print Sheets) ----
+/**
+ * Compute standard A4 300DPI (`2480 × 3508 px`) 4-up (`四宫格省纸版`, 2x2 grid) layout
+ * with horizontal & vertical dashed cut lines and bottom reimbursement summary bar.
+ */
+export function computeA4FourUpLayout(validInvoices = [], options = {}) {
+  const pageWidth = Number(options.pageWidth ?? A4_300DPI.width);
+  const pageHeight = Number(options.pageHeight ?? A4_300DPI.height);
+  const marginX = Math.round(pageWidth * 0.036);
+  const marginTop = Math.round(pageHeight * 0.032);
+  const footerHeight = Math.round(pageHeight * 0.046);
+  const marginBottom = Math.round(pageHeight * 0.024);
+
+  const usableWidth = pageWidth - marginX * 2;
+  const usableHeight = pageHeight - marginTop - footerHeight - marginBottom;
+  const centerCutX = Math.round(marginX + usableWidth / 2);
+  const centerCutY = Math.round(marginTop + usableHeight / 2);
+  const gapHalfX = Math.round(pageWidth * 0.013);
+  const gapHalfY = Math.round(pageHeight * 0.014);
+
+  const leftW = centerCutX - gapHalfX - marginX;
+  const rightW = marginX + usableWidth - (centerCutX + gapHalfX);
+  const topH = centerCutY - gapHalfY - marginTop;
+  const botH = marginTop + usableHeight - (centerCutY + gapHalfY);
+
+  const baseSlots = [
+    { slotIndex: 0, position: "top-left", x: marginX, y: marginTop, width: leftW, height: topH },
+    { slotIndex: 1, position: "top-right", x: centerCutX + gapHalfX, y: marginTop, width: rightW, height: topH },
+    { slotIndex: 2, position: "bottom-left", x: marginX, y: centerCutY + gapHalfY, width: leftW, height: botH },
+    { slotIndex: 3, position: "bottom-right", x: centerCutX + gapHalfX, y: centerCutY + gapHalfY, width: rightW, height: botH },
+  ];
+
+  const footerBox = {
+    x: marginX,
+    y: pageHeight - marginBottom - footerHeight,
+    width: usableWidth,
+    height: footerHeight,
+  };
+
+  const totalGrandAmount = roundMoney(
+    validInvoices.reduce((s, inv) => s + Number(inv.totalAmount || 0), 0)
+  );
+
+  const pageCount = Math.max(1, Math.ceil(validInvoices.length / 4));
+  const pages = [];
+
+  for (let p = 0; p < pageCount; p += 1) {
+    const quad = validInvoices.slice(p * 4, p * 4 + 4);
+    const pageSubtotal = roundMoney(quad.reduce((s, inv) => s + Number(inv.totalAmount || 0), 0));
+
+    pages.push({
+      mode: "4up",
+      pageNumber: p + 1,
+      totalPages: pageCount,
+      pageWidth,
+      pageHeight,
+      centerCutLine: {
+        x1: marginX,
+        y: centerCutY,
+        x2: pageWidth - marginX,
+        dashPattern: [16, 12],
+        label: "✂ 四宫格横纵虚线裁切 · A4 一页四张省纸版",
+      },
+      verticalCutLine: {
+        x: centerCutX,
+        y1: marginTop,
+        y2: marginTop + usableHeight,
+        dashPattern: [16, 12],
+      },
+      slots: baseSlots.map((s, idx) => ({ ...s, invoice: quad[idx] || null })),
+      footerBar: {
+        ...footerBox,
+        claimant: options.claimant || "未填报销人",
+        department: options.department || "默认部门",
+        pageInvoiceCount: quad.length,
+        pageSubtotal,
+        totalValidCount: validInvoices.length,
+        totalGrandAmount,
+      },
+    });
+  }
+
+  return {
+    mode: "4up",
+    dpi: 300,
+    pageWidth,
+    pageHeight,
+    pageCount,
+    totalValidCount: validInvoices.length,
+    totalGrandAmount,
+    pages,
+  };
+}
+
+// ---- 5. True Vector E-Invoice PDF Builder & Lossless A4 Vector `embedPdf` Imposition ----
+
+function toUtf16BeHex(str) {
+  let hex = "";
+  for (let i = 0; i < str.length; i += 1) {
+    hex += str.charCodeAt(i).toString(16).padStart(4, "0");
+  }
+  return hex.toUpperCase();
+}
+
+function registerStandardCjkFont(pdfDoc, pdfLib) {
+  const ctx = pdfDoc.context;
+  const cidSystemInfo = ctx.obj({
+    Registry: pdfLib.PDFString.of("Adobe"),
+    Ordering: pdfLib.PDFString.of("GB1"),
+    Supplement: 5,
+  });
+  const fontDescriptor = ctx.obj({
+    Type: "FontDescriptor",
+    FontName: "STSong-Light",
+    Flags: 4,
+    FontBBox: [-250, -143, 1000, 857],
+    ItalicAngle: 0,
+    Ascent: 857,
+    Descent: -143,
+    CapHeight: 857,
+    StemV: 80,
+  });
+  const fontDescRef = ctx.register(fontDescriptor);
+  const cidFont = ctx.obj({
+    Type: "Font",
+    Subtype: "CIDFontType0",
+    BaseFont: "STSong-Light",
+    CIDSystemInfo: cidSystemInfo,
+    FontDescriptor: fontDescRef,
+    DW: 1000,
+    W: [1, 95, 500],
+  });
+  const cidFontRef = ctx.register(cidFont);
+  const toUnicodeCmap = [
+    "/CIDInit /ProcSet findresource begin",
+    "12 dict begin",
+    "begincmap",
+    "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def",
+    "/CMapName /Adobe-Identity-UCS def",
+    "/CMapType 2 def",
+    "1 begincodespacerange",
+    "<0000> <FFFF>",
+    "endcodespacerange",
+    "1 beginbfrange",
+    "<0000> <FFFF> <0000>",
+    "endbfrange",
+    "endcmap",
+    "CMapName currentdict /CMap defineresource pop",
+    "end",
+    "end",
+  ].join("\n");
+  const toUnicodeRef = ctx.register(ctx.flateStream(toUnicodeCmap));
+
+  const type0Font = ctx.obj({
+    Type: "Font",
+    Subtype: "Type0",
+    BaseFont: "STSong-Light-UniGB-UTF16-H",
+    Encoding: "UniGB-UTF16-H",
+    DescendantFonts: [cidFontRef],
+    ToUnicode: toUnicodeRef,
+  });
+  return ctx.register(type0Font);
+}
+
+function attachCjkFontToPage(page, pdfDoc, pdfLib, cjkRef) {
+  const existingRes = page.node.Resources();
+  if (existingRes) {
+    let fontDict = existingRes.lookup(pdfLib.PDFName.of("Font"));
+    if (!fontDict) {
+      fontDict = pdfDoc.context.obj({});
+      existingRes.set(pdfLib.PDFName.of("Font"), fontDict);
+    }
+    fontDict.set(pdfLib.PDFName.of("F_CJK"), cjkRef);
+  } else {
+    page.node.set(pdfLib.PDFName.of("Resources"), pdfDoc.context.obj({ Font: { F_CJK: cjkRef } }));
+  }
+}
+
+/**
+ * Create a genuine vector Chinese Electronic Invoice `.pdf` (595.28 × 396.85 pt) with vector red table,
+ * tax bureau oval supervisory seal, seller special seal, QR matrix, and selectable CJK text.
+ */
+export async function createRealEInvoicePdfBytes(pdfLib, spec = {}) {
+  const doc = await pdfLib.PDFDocument.create();
+  const cjkRef = registerStandardCjkFont(doc, pdfLib);
+  const W = 595.28;
+  const H = 396.85;
+  const page = doc.addPage([W, H]);
+
+  const red = pdfLib.rgb(0.73, 0.11, 0.11);
+  const sealRed = pdfLib.rgb(0.82, 0.12, 0.12);
+  const dark = pdfLib.rgb(0.08, 0.11, 0.16);
+
+  // Vector outer grid & dividers
+  page.drawRectangle({ x: 24, y: 36, width: W - 48, height: 282, borderColor: red, borderWidth: 1.4 });
+  for (const lineY of [258, 126, 92]) {
+    page.drawLine({ start: { x: 24, y: lineY }, end: { x: W - 24, y: lineY }, thickness: 1, color: red });
+  }
+  page.drawLine({ start: { x: 297, y: 258 }, end: { x: 297, y: 318 }, thickness: 1, color: red });
+
+  // Header twin underlines
+  page.drawLine({ start: { x: 195, y: 344 }, end: { x: 400, y: 344 }, thickness: 1.1, color: red });
+  page.drawLine({ start: { x: 195, y: 340 }, end: { x: 400, y: 340 }, thickness: 1.1, color: red });
+
+  // Tax bureau oval supervisory red stamp (center header)
+  page.drawEllipse({ x: 297.6, y: 355, xScale: 52, yScale: 20, borderColor: sealRed, borderWidth: 1.6, opacity: 0.78 });
+  page.drawEllipse({ x: 297.6, y: 355, xScale: 48, yScale: 16.5, borderColor: sealRed, borderWidth: 0.7, opacity: 0.78 });
+
+  // Seller invoice special stamp (bottom-right)
+  page.drawEllipse({ x: 485, y: 64, xScale: 48, yScale: 30, borderColor: sealRed, borderWidth: 1.6, opacity: 0.82 });
+
+  // Top-left verification QR finder pattern
+  page.drawRectangle({ x: 30, y: 334, width: 42, height: 42, borderColor: dark, borderWidth: 1.2 });
+  page.drawRectangle({ x: 34, y: 362, width: 10, height: 10, color: dark });
+  page.drawRectangle({ x: 58, y: 362, width: 10, height: 10, color: dark });
+  page.drawRectangle({ x: 34, y: 338, width: 10, height: 10, color: dark });
+  page.drawRectangle({ x: 47, y: 350, width: 8, height: 8, color: dark });
+
+  attachCjkFontToPage(page, doc, pdfLib, cjkRef);
+
+  const title = spec.invoiceTitle || "电子发票（普通发票）";
+  const invNum = spec.invoiceNumber || "26312000000108523911";
+  const invCode = spec.invoiceCode || "";
+  const issueDate = spec.issueDate || "2026年11月10日";
+  const buyerName = spec.buyerName || "上海瀚海数字科技有限公司";
+  const buyerTaxId = spec.buyerTaxId || "91310115MA1K88990X";
+  const sellerName = spec.sellerName || "北京小桔新能源汽车科技有限公司";
+  const sellerTaxId = spec.sellerTaxId || "91110108MA0199223B";
+  const itemName = spec.itemName || "*现代服务*业务费";
+  const totalAmt = roundMoney(spec.totalAmount ?? 38.0);
+  const taxAmt = roundMoney(spec.taxAmount ?? 1.11);
+  const preTaxAmt = roundMoney(spec.preTaxAmount ?? (totalAmt - taxAmt));
+  const totalCn = spec.totalAmountCn || "叁拾捌圆整";
+  const remark = spec.remark || "数电票真矢量原件";
+
+  const textRows = [
+    [0.73, 0.11, 0.11, 208, 352, 16, title],
+    [0.82, 0.12, 0.12, 260, 362, 6.5, "全国统一发票监制章"],
+    [0.10, 0.14, 0.20, 392, 366, 8.8, `发票号码：${invNum}`],
+    [0.10, 0.14, 0.20, 392, 351, 8.8, `开票日期：${issueDate}`],
+    ...(invCode ? [[0.10, 0.14, 0.20, 392, 336, 8.5, `发票代码：${invCode}`]] : []),
+    [0.73, 0.11, 0.11, 32, 298, 9.5, "购买方信息"],
+    [0.08, 0.11, 0.16, 32, 281, 9.2, `名称：${buyerName}`],
+    [0.30, 0.35, 0.42, 32, 266, 8.2, `纳税人识别号：${buyerTaxId}`],
+    [0.73, 0.11, 0.11, 305, 298, 9.5, "销售方信息"],
+    [0.08, 0.11, 0.16, 305, 281, 9.2, `名称：${sellerName}`],
+    [0.30, 0.35, 0.42, 305, 266, 8.2, `纳税人识别号：${sellerTaxId}`],
+    [0.73, 0.11, 0.11, 34, 238, 9.2, "项目名称"],
+    [0.73, 0.11, 0.11, 350, 238, 9.2, "金额"],
+    [0.73, 0.11, 0.11, 475, 238, 9.2, "税额"],
+    [0.08, 0.11, 0.16, 34, 212, 10.2, itemName],
+    [0.08, 0.11, 0.16, 350, 212, 10.2, `¥${preTaxAmt.toFixed(2)}`],
+    [0.08, 0.11, 0.16, 475, 212, 10.2, `¥${taxAmt.toFixed(2)}`],
+    [0.08, 0.11, 0.16, 34, 136, 9.5, `合计  金额：¥${preTaxAmt.toFixed(2)}   税额：¥${taxAmt.toFixed(2)}`],
+    [0.73, 0.11, 0.11, 34, 104, 10.2, `价税合计（大写）：${totalCn}`],
+    [0.08, 0.11, 0.16, 370, 104, 11.5, `（小写）¥${totalAmt.toFixed(2)}`],
+    [0.30, 0.35, 0.42, 34, 68, 8.6, `备注：${remark}`],
+    [0.82, 0.12, 0.12, 456, 61, 8.2, "发票专用章"],
+  ];
+
+  let ops = "q\n";
+  for (const [r, g, b, x, y, sz, str] of textRows) {
+    ops += `${r} ${g} ${b} rg BT /F_CJK ${sz} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm <${toUtf16BeHex(str)}> Tj ET\n`;
+  }
+  ops += "Q\n";
+  page.node.addContentStream(doc.context.register(doc.context.flateStream(ops)));
+
+  return doc.save();
+}
+
+/**
+ * Build a multi-page standard A4 (`595.28 × 841.89 pt`) PDF for either 2-up (`2合1`) or 4-up (`4合1`) layout
+ * using `pdf-lib` `embedPdf` so original electronic invoice PDF pages stay 100% lossless vector!
+ * Supports raster PNG/JPG fallback (`imageBytes`) for photo/scan invoices.
+ */
+export async function buildVectorA4ImposedPdf(pdfLib, layout, options = {}) {
+  const { PDFDocument, rgb } = pdfLib;
+  const targetPages = Array.isArray(options.onlyPageIndices) && options.onlyPageIndices.length > 0
+    ? options.onlyPageIndices.map((idx) => layout.pages[idx]).filter(Boolean)
+    : layout.pages;
+
+  if (!targetPages || targetPages.length === 0) {
+    throw new Error("At least one A4 layout page is required");
+  }
+
+  const outDoc = await PDFDocument.create();
+  const cjkRef = registerStandardCjkFont(outDoc, pdfLib);
+
+  const ptW = A4_300DPI.ptWidth;
+  const ptH = A4_300DPI.ptHeight;
+  const sx = ptW / layout.pageWidth;
+  const sy = ptH / layout.pageHeight;
+
+  for (const pg of targetPages) {
+    const outPage = outDoc.addPage([ptW, ptH]);
+    attachCjkFontToPage(outPage, outDoc, pdfLib, cjkRef);
+
+    let textOps = "q\n";
+
+    // 1. Embed each invoice slot (vector `embedPdf` first, raster PNG/JPG fallback)
+    for (let sIdx = 0; sIdx < pg.slots.length; sIdx += 1) {
+      const slot = pg.slots[sIdx];
+      const inv = slot.invoice;
+      const slotPt = {
+        x: slot.x * sx,
+        y: ptH - (slot.y + slot.height) * sy,
+        width: slot.width * sx,
+        height: slot.height * sy,
+      };
+
+      if (!inv) {
+        outPage.drawRectangle({
+          x: slotPt.x,
+          y: slotPt.y,
+          width: slotPt.width,
+          height: slotPt.height,
+          borderColor: rgb(0.86, 0.89, 0.93),
+          borderWidth: 0.7,
+          borderDashArray: [4, 4],
+        });
+        continue;
+      }
+
+      let drawn = false;
+      if (inv.pdfBytes) {
+        try {
+          const [embPage] = await outDoc.embedPdf(inv.pdfBytes, [inv.pdfPageIndex ?? 0]);
+          const fit = fitInvoiceAspectContain(embPage.width, embPage.height, slotPt);
+          outPage.drawPage(embPage, {
+            x: fit.drawX,
+            y: fit.drawY,
+            width: fit.drawWidth,
+            height: fit.drawHeight,
+          });
+          drawn = true;
+        } catch {
+          drawn = false;
+        }
+      }
+
+      if (!drawn && inv.imageBytes) {
+        const isJpg = inv.mimeType === "image/jpeg" || (inv.imageBytes[0] === 0xff && inv.imageBytes[1] === 0xd8);
+        const embImg = isJpg
+          ? await outDoc.embedJpg(inv.imageBytes)
+          : await outDoc.embedPng(inv.imageBytes);
+        const fit = fitInvoiceAspectContain(embImg.width, embImg.height, slotPt);
+        outPage.drawImage(embImg, {
+          x: fit.drawX,
+          y: fit.drawY,
+          width: fit.drawWidth,
+          height: fit.drawHeight,
+        });
+      }
+
+      const tagStr = `[#${sIdx + 1}] ${inv.invoiceNumber || "-"}  ¥${Number(inv.totalAmount || 0).toFixed(2)}`;
+      const tagY = Math.min(ptH - 12, slotPt.y + slotPt.height + 3);
+      textOps += `0.15 0.20 0.28 rg BT /F_CJK 7.2 Tf 1 0 0 1 ${slotPt.x.toFixed(2)} ${tagY.toFixed(2)} Tm <${toUtf16BeHex(tagStr)}> Tj ET\n`;
+    }
+
+    // 2. Vector Horizontal & Vertical Dashed Cut Lines
+    const cut = pg.centerCutLine;
+    const cutYPt = ptH - cut.y * sy;
+    outPage.drawLine({
+      start: { x: cut.x1 * sx, y: cutYPt },
+      end: { x: cut.x2 * sx, y: cutYPt },
+      thickness: 0.85,
+      color: rgb(0.42, 0.47, 0.55),
+      dashArray: [5, 4],
+    });
+
+    if (pg.verticalCutLine) {
+      const vc = pg.verticalCutLine;
+      const vxPt = vc.x * sx;
+      outPage.drawLine({
+        start: { x: vxPt, y: ptH - vc.y1 * sy },
+        end: { x: vxPt, y: ptH - vc.y2 * sy },
+        thickness: 0.85,
+        color: rgb(0.42, 0.47, 0.55),
+        dashArray: [5, 4],
+      });
+    }
+
+    outPage.drawRectangle({
+      x: ptW / 2 - 92,
+      y: cutYPt - 5.5,
+      width: 184,
+      height: 11,
+      color: rgb(1, 1, 1),
+    });
+    textOps += `0.32 0.37 0.44 rg BT /F_CJK 7.5 Tf 1 0 0 1 ${(ptW / 2 - 84).toFixed(2)} ${(cutYPt - 2.6).toFixed(2)} Tm <${toUtf16BeHex(cut.label)}> Tj ET\n`;
+
+    // 3. Vector Reimbursement Summary Footer Bar
+    const fb = pg.footerBar;
+    const fx = fb.x * sx;
+    const fw = fb.width * sx;
+    const fh = fb.height * sy;
+    const fy = ptH - (fb.y + fb.height) * sy;
+
+    outPage.drawRectangle({
+      x: fx,
+      y: fy,
+      width: fw,
+      height: fh,
+      color: rgb(0.97, 0.98, 0.99),
+      borderColor: rgb(0.79, 0.83, 0.88),
+      borderWidth: 0.8,
+    });
+
+    const footerStr =
+      `报销人：${fb.claimant}  |  部门：${fb.department}  |  ` +
+      `本页(${pg.pageNumber}/${pg.totalPages})小计：¥${fb.pageSubtotal.toFixed(2)}  |  ` +
+      `合格共 ${fb.totalValidCount} 张总计：¥${fb.totalGrandAmount.toFixed(2)}`;
+    textOps += `0.06 0.09 0.16 rg BT /F_CJK 8.6 Tf 1 0 0 1 ${(fx + 10).toFixed(2)} ${(fy + fh / 2 - 3).toFixed(2)} Tm <${toUtf16BeHex(footerStr)}> Tj ET\n`;
+    textOps += "Q\n";
+
+    outPage.node.addContentStream(outDoc.context.register(outDoc.context.flateStream(textOps)));
+  }
+
+  return outDoc.save();
+}
+
+// ---- 6. Legacy Multi-Page JPEG PDF Helper ----
 
 export function buildMultiPageJpegPdf(pages) {
   if (!Array.isArray(pages) || pages.length === 0) {

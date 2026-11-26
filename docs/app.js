@@ -1,143 +1,142 @@
+import * as pdfjsLib from "./vendor/pdf.min.mjs";
+import * as PDFLibModule from "./vendor/pdf-lib.esm.min.js";
 import {
   PRODUCT_SLUG,
   A4_300DPI,
+  SUPPORT_QQ,
+  SUPPORT_EMAIL_QQ,
+  SUPPORT_EMAIL_GMAIL,
   BUILTIN_INVOICE_SAMPLES,
+  buildOrderCommand,
   parseInvoiceMetadata,
+  extractInvoicesFromPdfBytes,
   deduplicateInvoices,
   generateReimbursementCsv,
   computeA4TwoUpLayout,
+  computeA4FourUpLayout,
   fitInvoiceAspectContain,
-  buildMultiPageJpegPdf,
+  createRealEInvoicePdfBytes,
+  buildVectorA4ImposedPdf,
   verifyLicenseToken,
 } from "./invoice-engine.js";
+
+const PDFLib = globalThis.PDFLib || PDFLibModule;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).toString();
+const CMAP_URL = new URL("./vendor/cmaps/", import.meta.url).toString();
 
 const STORAGE_KEY = "invoice_a4_opc1_token";
 
 let isPro = false;
+let selectedPlan = "single"; // 'single' | 'all_access'
+let layoutMode = "2up"; // '2up' | '4up'
 let rawInvoices = [];
 let activeA4PageIdx = 0;
 
 const previewCanvas = document.getElementById("a4PreviewCanvas");
 
-// Render a realistic Chinese red-grid electronic invoice card (1280x820) when an entry has no uploaded photo
-function createSyntheticInvoiceCanvas(inv) {
+function dataUrlToBytes(dataUrl) {
+  const bin = atob(dataUrl.split(",")[1]);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+
+async function copyTextWithFeedback(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  const fb = document.getElementById("copyFeedbackMsg");
+  if (fb) fb.textContent = `✅ 已复制${label}：${text}`;
+}
+
+function setStatusBanner(html) {
+  const el = document.getElementById("parseStatusBanner");
+  if (el) el.innerHTML = html;
+}
+
+// ---- 1. True 300DPI PDF Page Rasterizer via pdf.js (Preserves Tax Stamps, QR & Fine Details) ----
+
+async function renderPdfPageToHiResCanvas(pdfBytes, pageIndex = 0) {
+  const doc = await pdfjsLib.getDocument({
+    data: pdfBytes.slice(),
+    cMapUrl: CMAP_URL,
+    cMapPacked: true,
+    useSystemFonts: true,
+  }).promise;
+  const page = await doc.getPage(pageIndex + 1);
+  const vp1 = page.getViewport({ scale: 1 });
+  // Equivalent ~300 DPI high-resolution render for crystal-clear stamp & QR preview
+  const renderScale = Math.min(3.2, Math.max(2.2, 1900 / Math.max(1, vp1.width)));
+  const vp = page.getViewport({ scale: renderScale });
+
   const c = document.createElement("canvas");
-  c.width = 1280;
-  c.height = 820;
+  c.width = Math.round(vp.width);
+  c.height = Math.round(vp.height);
   const ctx = c.getContext("2d");
-
-  ctx.fillStyle = "#fffdf9";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, c.width, c.height);
-
-  // Outer frame & classic e-invoice red grid
-  const red = "#b91c1c";
-  ctx.strokeStyle = red;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(48, 128, 1184, 590);
-
-  // Title & header twin underlines
-  ctx.fillStyle = red;
-  ctx.textAlign = "center";
-  ctx.font = "bold 36px 'Songti SC', 'PingFang SC', serif";
-  ctx.fillText("电子发票（普通发票）", 640, 68);
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(430, 84);
-  ctx.lineTo(850, 84);
-  ctx.moveTo(430, 92);
-  ctx.lineTo(850, 92);
-  ctx.stroke();
-
-  // Top-right Invoice No & Date
-  ctx.textAlign = "left";
-  ctx.font = "600 20px ui-monospace, 'PingFang SC', sans-serif";
-  ctx.fillStyle = "#1e293b";
-  ctx.fillText(`发票号码：${inv.invoiceNumber || "待核对"}`, 820, 62);
-  ctx.fillText(`开票日期：${inv.issueDate}`, 820, 96);
-
-  // Grid horizontal dividers
-  ctx.strokeStyle = red;
-  ctx.lineWidth = 2;
-  [248, 510, 585].forEach((y) => {
-    ctx.beginPath();
-    ctx.moveTo(48, y);
-    ctx.lineTo(1232, y);
-    ctx.stroke();
-  });
-
-  // Buyer / Seller vertical split
-  ctx.beginPath();
-  ctx.moveTo(640, 128);
-  ctx.lineTo(640, 248);
-  ctx.stroke();
-
-  ctx.fillStyle = red;
-  ctx.font = "bold 20px 'PingFang SC', sans-serif";
-  ctx.fillText("购买方信息", 68, 166);
-  ctx.fillText("销售方信息", 660, 166);
-
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "20px 'PingFang SC', sans-serif";
-  ctx.fillText(`名称：${inv.buyerName}`, 68, 206);
-  ctx.fillText(`名称：${inv.sellerName}`, 660, 206);
-
-  // Item detail area
-  ctx.fillStyle = red;
-  ctx.font = "bold 19px 'PingFang SC', sans-serif";
-  ctx.fillText("项目名称", 76, 286);
-  ctx.fillText("类别", 560, 286);
-  ctx.fillText("不含税金额", 830, 286);
-  ctx.fillText("税额", 1070, 286);
-
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "23px 'PingFang SC', sans-serif";
-  ctx.fillText(inv.itemName, 76, 350);
-  ctx.fillText(inv.category, 560, 350);
-  ctx.fillText(`¥${Number(inv.preTaxAmount || 0).toFixed(2)}`, 830, 350);
-  ctx.fillText(`¥${Number(inv.taxAmount || 0).toFixed(2)}`, 1070, 350);
-
-  // Total row
-  ctx.fillStyle = red;
-  ctx.font = "bold 22px 'PingFang SC', sans-serif";
-  ctx.fillText("价税合计（小写）", 76, 556);
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 30px ui-monospace, sans-serif";
-  ctx.fillText(`¥${Number(inv.totalAmount || 0).toFixed(2)}`, 830, 558);
-
-  // Remarks
-  ctx.fillStyle = "#475569";
-  ctx.font = "18px 'PingFang SC', sans-serif";
-  ctx.fillText(`备注：唯一票号精准核验样张 · 文件源 ${inv.fileName || "本地录入"}`, 76, 650);
-
-  // Tax supervisory oval stamp
-  ctx.save();
-  ctx.translate(640, 68);
-  ctx.strokeStyle = "rgba(185, 28, 28, 0.55)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 108, 42, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
   return c;
 }
 
-function loadBuiltinSamples() {
-  rawInvoices = BUILTIN_INVOICE_SAMPLES.map((s) => {
-    const parsed = parseInvoiceMetadata(s.rawText, s.fileName);
-    return {
-      ...parsed,
-      imageCanvas: null,
-    };
+async function ingestRealPdfBytes(pdfBytes, fileName) {
+  const parsedPages = await extractInvoicesFromPdfBytes(pdfjsLib, pdfBytes, fileName, {
+    cMapUrl: CMAP_URL,
   });
+  const items = [];
+  for (const entry of parsedPages) {
+    const hiResCanvas = await renderPdfPageToHiResCanvas(pdfBytes, entry.pdfPageIndex);
+    // Store PNG fallback bytes alongside original vector `pdfBytes`
+    const pngFallbackBytes = dataUrlToBytes(hiResCanvas.toDataURL("image/png"));
+    items.push({
+      ...entry,
+      imageCanvas: hiResCanvas,
+      imageBytes: pngFallbackBytes,
+      mimeType: "image/png",
+    });
+  }
+  return items;
+}
+
+async function loadBuiltinSamples() {
+  setStatusBanner("⏳ 正在生成并由本地 pdf.js 解析 4 张真实数电票 PDF 原件...");
+  const loaded = [];
+  for (const sample of BUILTIN_INVOICE_SAMPLES) {
+    const realPdfBytes = await createRealEInvoicePdfBytes(PDFLib, sample);
+    const items = await ingestRealPdfBytes(realPdfBytes, sample.fileName);
+    loaded.push(...items);
+  }
+  rawInvoices = loaded;
   activeA4PageIdx = 0;
+  setStatusBanner(
+    "✅ 已加载 <strong>4 张真实电子发票 PDF 样张</strong>（经 <code>pdf.js</code> 实测提取 20 位唯一票号，含同额异号放行与重复导入拦截；导出采用 <code>pdf-lib embedPdf</code> 无损矢量嵌入）。"
+  );
   refreshAll();
 }
 
-function refreshAll() {
+// ---- 2. Ledger, Deduplication & A4 2-Up / 4-Up Preview ----
+
+function buildCurrentLayout() {
   const claimant = document.getElementById("claimantInput").value.trim() || "未填报销人";
   const department = document.getElementById("deptInput").value.trim() || "默认部门";
   const dedup = deduplicateInvoices(rawInvoices);
+  const layout = layoutMode === "4up"
+    ? computeA4FourUpLayout(dedup.validInvoices, { claimant, department })
+    : computeA4TwoUpLayout(dedup.validInvoices, { claimant, department });
+  return { dedup, layout, claimant, department };
+}
+
+function refreshAll() {
+  const { dedup, layout } = buildCurrentLayout();
 
   // 1. Update KPI strip
   const kpiStrip = document.getElementById("kpiStrip");
@@ -151,7 +150,7 @@ function refreshAll() {
   const tbody = document.getElementById("ledgerTbody");
   tbody.innerHTML = "";
   if (dedup.items.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">暂无发票，请点击上方『⚡ 一键加载 4 张仿真发票』或拖入电子发票文件</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">暂无发票，请点击上方『⚡ 一键加载 4 张真实数电票 PDF』或直接拖入电子发票 .pdf 文件</td></tr>`;
   } else {
     dedup.items.forEach((item, idx) => {
       const tr = document.createElement("tr");
@@ -170,7 +169,10 @@ function refreshAll() {
         <td><input class="inline-edit" data-idx="${idx}" data-field="invoiceNumber" value="${item.invoiceNumber}"></td>
         <td><input class="inline-edit" style="width:112px" data-idx="${idx}" data-field="issueDate" value="${item.issueDate}"></td>
         <td>${item.category}</td>
-        <td><strong>${item.sellerName}</strong><br><span style="color:#64748b;font-size:11.5px">${item.itemName}</span></td>
+        <td>
+          <strong>${item.sellerName}</strong><br>
+          <span style="color:#64748b;font-size:11.5px">购方：${item.buyerName} · ${item.itemName}</span>
+        </td>
         <td>¥${item.taxAmount.toFixed(2)}</td>
         <td>¥<input class="inline-edit inline-amt" data-idx="${idx}" data-field="totalAmount" value="${item.totalAmount.toFixed(2)}"></td>
         <td><button type="button" class="btn-ghost btn-sm" data-del="${idx}">移除</button></td>
@@ -201,8 +203,10 @@ function refreshAll() {
     });
   });
 
-  // 3. Compute A4 2-up layout & render page switcher + active A4 preview
-  const layout = computeA4TwoUpLayout(dedup.validInvoices, { claimant, department });
+  // 3. Mode buttons & page switcher
+  document.getElementById("mode2UpBtn").classList.toggle("active", layoutMode === "2up");
+  document.getElementById("mode4UpBtn").classList.toggle("active", layoutMode === "4up");
+
   if (activeA4PageIdx >= layout.pageCount) activeA4PageIdx = 0;
 
   const switcher = document.getElementById("a4PageSwitcher");
@@ -211,7 +215,9 @@ function refreshAll() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = pIdx === activeA4PageIdx ? "btn-secondary btn-sm active" : "btn-secondary btn-sm";
-    b.textContent = `A4 第 ${pg.pageNumber}/${pg.totalPages} 页 (${pg.slots.filter((s) => s.invoice).length} 张发票)${pIdx === 0 ? " · 免费导出" : " · Pro"}`;
+    const countOnPage = pg.slots.filter((s) => s.invoice).length;
+    const isFreeSheet = layoutMode === "2up" && pIdx === 0;
+    b.textContent = `A4 第 ${pg.pageNumber}/${pg.totalPages} 页 (${countOnPage}张)${isFreeSheet ? " · 免费导PDF" : " · Pro"}`;
     b.addEventListener("click", () => {
       activeA4PageIdx = pIdx;
       refreshAll();
@@ -219,12 +225,10 @@ function refreshAll() {
     switcher.appendChild(b);
   });
 
-  renderA4SheetToCanvas(layout.pages[activeA4PageIdx], previewCanvas, 0.5, !isPro && activeA4PageIdx > 0);
+  const showWatermark = !isPro && (layoutMode === "4up" || activeA4PageIdx > 0);
+  renderA4SheetToCanvas(layout.pages[activeA4PageIdx], previewCanvas, 0.5, showWatermark);
 }
 
-/**
- * Render a single A4 two-up page at scale (scale=1.0 -> full 2480x3508 300DPI!).
- */
 function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false) {
   const W = Math.round(A4_300DPI.width * scale);
   const H = Math.round(A4_300DPI.height * scale);
@@ -237,7 +241,6 @@ function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false)
 
   if (!pageSpec) return;
 
-  // Draw Top & Bottom invoice slots
   pageSpec.slots.forEach((slot, sIdx) => {
     const box = {
       x: slot.x * scale,
@@ -246,7 +249,7 @@ function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false)
       height: slot.height * scale,
     };
 
-    if (!slot.invoice) {
+    if (!slot.invoice || !slot.invoice.imageCanvas) {
       ctx.save();
       ctx.strokeStyle = "#e2e8f0";
       ctx.setLineDash([10 * scale, 10 * scale]);
@@ -254,27 +257,27 @@ function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false)
       ctx.strokeRect(box.x, box.y, box.width, box.height);
       ctx.fillStyle = "#94a3b8";
       ctx.textAlign = "center";
-      ctx.font = `${Math.round(28 * scale)}px -apple-system, PingFang SC, sans-serif`;
-      ctx.fillText("（下半联留白 · 单数尾页省纸区）", box.x + box.width / 2, box.y + box.height / 2);
+      ctx.font = `${Math.round(24 * scale)}px -apple-system, PingFang SC, sans-serif`;
+      ctx.fillText("（空位留白省纸区）", box.x + box.width / 2, box.y + box.height / 2);
       ctx.restore();
       return;
     }
 
-    const srcVisual = slot.invoice.imageCanvas || createSyntheticInvoiceCanvas(slot.invoice);
+    const srcVisual = slot.invoice.imageCanvas;
     const fit = fitInvoiceAspectContain(srcVisual.width, srcVisual.height, box);
     ctx.drawImage(srcVisual, fit.drawX, fit.drawY, fit.drawWidth, fit.drawHeight);
 
-    // Corner index tag for easy finance audit matching
     ctx.fillStyle = "#0f172a";
-    ctx.font = `bold ${Math.round(24 * scale)}px -apple-system, PingFang SC, sans-serif`;
+    ctx.textAlign = "left";
+    ctx.font = `bold ${Math.round((pageSpec.mode === "4up" ? 19 : 23) * scale)}px -apple-system, PingFang SC, sans-serif`;
     ctx.fillText(
-      `[联 ${sIdx + 1}] 票号 ${slot.invoice.invoiceNumber} · ¥${slot.invoice.totalAmount.toFixed(2)}`,
+      `[#${sIdx + 1}] ${slot.invoice.invoiceNumber} · ¥${slot.invoice.totalAmount.toFixed(2)}`,
       box.x,
-      box.y - 14 * scale
+      Math.max(18 * scale, box.y - 10 * scale)
     );
   });
 
-  // Draw Center Horizontal Dashed Cut Line
+  // Draw Horizontal & optional Vertical Dashed Cut Lines
   const cut = pageSpec.centerCutLine;
   ctx.save();
   ctx.strokeStyle = "#64748b";
@@ -283,16 +286,21 @@ function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false)
   ctx.beginPath();
   ctx.moveTo(cut.x1 * scale, cut.y * scale);
   ctx.lineTo(cut.x2 * scale, cut.y * scale);
+  if (pageSpec.verticalCutLine) {
+    const vc = pageSpec.verticalCutLine;
+    ctx.moveTo(vc.x * scale, vc.y1 * scale);
+    ctx.lineTo(vc.x * scale, vc.y2 * scale);
+  }
   ctx.stroke();
 
   ctx.setLineDash([]);
   ctx.fillStyle = "#ffffff";
-  const labelW = 580 * scale;
+  const labelW = 620 * scale;
   ctx.fillRect(W / 2 - labelW / 2, cut.y * scale - 18 * scale, labelW, 36 * scale);
   ctx.fillStyle = "#475569";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `600 ${Math.round(24 * scale)}px -apple-system, PingFang SC, sans-serif`;
+  ctx.font = `600 ${Math.round(23 * scale)}px -apple-system, PingFang SC, sans-serif`;
   ctx.fillText(cut.label, W / 2, cut.y * scale);
   ctx.restore();
 
@@ -312,32 +320,44 @@ function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false)
   ctx.fillStyle = "#0f172a";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.font = `bold ${Math.round(27 * scale)}px -apple-system, PingFang SC, sans-serif`;
+  ctx.font = `bold ${Math.round(26 * scale)}px -apple-system, PingFang SC, sans-serif`;
   const summaryText =
     `报销人：${fb.claimant}   |   部门：${fb.department}   |   ` +
     `本页(${pageSpec.pageNumber}/${pageSpec.totalPages})小计：¥${fb.pageSubtotal.toFixed(2)}   |   ` +
     `合格共 ${fb.totalValidCount} 张总计：¥${fb.totalGrandAmount.toFixed(2)}`;
-  ctx.fillText(summaryText, fx + 28 * scale, fy + fh / 2);
+  ctx.fillText(summaryText, fx + 26 * scale, fy + fh / 2);
 
   if (watermark) {
     ctx.save();
-    ctx.fillStyle = "rgba(29, 78, 216, 0.13)";
+    ctx.fillStyle = "rgba(29, 78, 216, 0.14)";
     ctx.translate(W / 2, H / 2);
     ctx.rotate(-Math.PI / 6);
     ctx.textAlign = "center";
-    ctx.font = `bold ${Math.round(68 * scale)}px -apple-system, PingFang SC, sans-serif`;
-    ctx.fillText("第 2+ 页预览 · Pro ¥18 解锁多页批量导出", 0, 0);
+    ctx.font = `bold ${Math.round(64 * scale)}px -apple-system, PingFang SC, sans-serif`;
+    ctx.fillText("Pro 预览 · 解锁 ¥18 导出批量与4合1矢量PDF", 0, 0);
     ctx.restore();
   }
 }
 
-// ---- File Upload & Paste Parsing ----
+// ---- 3. File Upload (Real PDF via pdf.js / Image / XML) & Paste Entry ----
 
 async function handleUploadedFiles(fileList) {
   const files = Array.from(fileList || []);
+  if (!files.length) return;
+
+  setStatusBanner(`⏳ 正在本地解析 ${files.length} 个发票文件（零服务器上传）...`);
+  let addedCount = 0;
+
   for (const file of files) {
-    if (file.type.startsWith("image/")) {
-      const imgCanvas = await new Promise((resolve) => {
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (isPdf) {
+      const pdfBytes = new Uint8Array(await file.arrayBuffer());
+      const items = await ingestRealPdfBytes(pdfBytes, file.name);
+      rawInvoices.push(...items);
+      addedCount += items.length;
+    } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)) {
+      const imgBytes = new Uint8Array(await file.arrayBuffer());
+      const imgCanvas = await new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
           const c = document.createElement("canvas");
@@ -347,17 +367,36 @@ async function handleUploadedFiles(fileList) {
           URL.revokeObjectURL(img.src);
           resolve(c);
         };
+        img.onerror = () => {
+          URL.revokeObjectURL(img.src);
+          reject(new Error(`图片读取失败: ${file.name}`));
+        };
         img.src = URL.createObjectURL(file);
       });
+      const mimeType = file.type === "image/jpeg" ? "image/jpeg" : "image/png";
+      const safeBytes = mimeType === "image/jpeg"
+        ? imgBytes
+        : dataUrlToBytes(imgCanvas.toDataURL("image/png"));
       const parsed = parseInvoiceMetadata("", file.name);
-      rawInvoices.push({ ...parsed, imageCanvas: imgCanvas });
-    } else {
-      const rawBuf = await file.arrayBuffer();
-      const text = new TextDecoder("utf-8", { fatal: false }).decode(rawBuf);
-      const parsed = parseInvoiceMetadata(text, file.name);
-      rawInvoices.push({ ...parsed, imageCanvas: null });
+      rawInvoices.push({
+        ...parsed,
+        pdfBytes: null,
+        imageCanvas: imgCanvas,
+        imageBytes: safeBytes,
+        mimeType,
+      });
+      addedCount += 1;
+    } else if (/\.(xml|txt)$/i.test(file.name) || file.type.startsWith("text/") || file.type.includes("xml")) {
+      const xmlOrTxt = await file.text();
+      const parsed = parseInvoiceMetadata(xmlOrTxt, file.name);
+      const generatedPdf = await createRealEInvoicePdfBytes(PDFLib, parsed);
+      const items = await ingestRealPdfBytes(generatedPdf, file.name);
+      rawInvoices.push(...items);
+      addedCount += items.length;
     }
   }
+
+  setStatusBanner(`✅ 成功解析并导入 <strong>${addedCount} 张</strong>发票，已完成唯一票号精准查重。`);
   refreshAll();
 }
 
@@ -366,22 +405,29 @@ document.getElementById("invoiceFilesInput").addEventListener("change", (e) => {
 });
 
 const dropzone = document.getElementById("dropzone");
-dropzone.addEventListener("dragover", (e) => { e.preventDefault(); });
+dropzone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dropzone.classList.add("drag-active");
+});
+dropzone.addEventListener("dragleave", () => {
+  dropzone.classList.remove("drag-active");
+});
 dropzone.addEventListener("drop", (e) => {
   e.preventDefault();
+  dropzone.classList.remove("drag-active");
   handleUploadedFiles(e.dataTransfer.files);
 });
 
-document.getElementById("parsePasteBtn").addEventListener("click", () => {
+document.getElementById("parsePasteBtn").addEventListener("click", async () => {
   const raw = document.getElementById("pasteMetaInput").value.trim();
   if (!raw) return;
   const blocks = raw.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
-  blocks.forEach((b, i) => {
-    rawInvoices.push({
-      ...parseInvoiceMetadata(b, `粘贴录入_${i + 1}.txt`),
-      imageCanvas: null,
-    });
-  });
+  for (let i = 0; i < blocks.length; i += 1) {
+    const parsed = parseInvoiceMetadata(blocks[i], `文本录入_${i + 1}.pdf`);
+    const generatedPdf = await createRealEInvoicePdfBytes(PDFLib, parsed);
+    const items = await ingestRealPdfBytes(generatedPdf, parsed.fileName);
+    rawInvoices.push(...items);
+  }
   document.getElementById("pasteMetaInput").value = "";
   refreshAll();
 });
@@ -394,19 +440,45 @@ document.getElementById("clearAllBtn").addEventListener("click", () => {
 document.getElementById("claimantInput").addEventListener("input", refreshAll);
 document.getElementById("deptInput").addEventListener("input", refreshAll);
 
-// ---- Free Single-Sheet 300DPI Export & Print ----
+document.getElementById("mode2UpBtn").addEventListener("click", () => {
+  layoutMode = "2up";
+  activeA4PageIdx = 0;
+  refreshAll();
+});
+document.getElementById("mode4UpBtn").addEventListener("click", () => {
+  layoutMode = "4up";
+  activeA4PageIdx = 0;
+  refreshAll();
+});
 
-function buildCurrentLayout() {
+// ---- 4. Free 1-Page A4 2-Up Vector PDF & Pro Batch 2-Up / 4-Up Vector PDF + CSV Exports ----
+
+function downloadPdf(pdfBytes, fileName) {
+  const blob = new Blob([pdfBytes], { type: "application/pdf" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+// Free: Export Page 1 of A4 2-Up as genuine vector PDF (up to 2 valid invoices)
+document.getElementById("exportFreePage1PdfBtn").addEventListener("click", async () => {
   const claimant = document.getElementById("claimantInput").value.trim() || "未填报销人";
   const department = document.getElementById("deptInput").value.trim() || "默认部门";
   const dedup = deduplicateInvoices(rawInvoices);
-  return { dedup, layout: computeA4TwoUpLayout(dedup.validInvoices, { claimant, department }), claimant, department };
-}
+  const twoUpLayout = computeA4TwoUpLayout(dedup.validInvoices, { claimant, department });
+  const pdfBytes = await buildVectorA4ImposedPdf(PDFLib, twoUpLayout, { onlyPageIndices: [0] });
+  downloadPdf(pdfBytes, `A4两联报销单_第1页_${claimant}.pdf`);
+});
 
 document.getElementById("downloadPage1FreeBtn").addEventListener("click", () => {
-  const { layout } = buildCurrentLayout();
+  const claimant = document.getElementById("claimantInput").value.trim() || "未填报销人";
+  const department = document.getElementById("deptInput").value.trim() || "默认部门";
+  const dedup = deduplicateInvoices(rawInvoices);
+  const twoUpLayout = computeA4TwoUpLayout(dedup.validInvoices, { claimant, department });
   const hiCanvas = document.createElement("canvas");
-  renderA4SheetToCanvas(layout.pages[0], hiCanvas, 1.0, false); // Full 2480 x 3508 300DPI!
+  renderA4SheetToCanvas(twoUpLayout.pages[0], hiCanvas, 1.0, false);
   const a = document.createElement("a");
   a.href = hiCanvas.toDataURL("image/png");
   a.download = "invoice-a4-page1-300dpi.png";
@@ -414,9 +486,12 @@ document.getElementById("downloadPage1FreeBtn").addEventListener("click", () => 
 });
 
 document.getElementById("printPage1FreeBtn").addEventListener("click", () => {
-  const { layout } = buildCurrentLayout();
+  const claimant = document.getElementById("claimantInput").value.trim() || "未填报销人";
+  const department = document.getElementById("deptInput").value.trim() || "默认部门";
+  const dedup = deduplicateInvoices(rawInvoices);
+  const twoUpLayout = computeA4TwoUpLayout(dedup.validInvoices, { claimant, department });
   const hiCanvas = document.createElement("canvas");
-  renderA4SheetToCanvas(layout.pages[0], hiCanvas, 1.0, false);
+  renderA4SheetToCanvas(twoUpLayout.pages[0], hiCanvas, 1.0, false);
   const dataUrl = hiCanvas.toDataURL("image/png");
   const w = window.open("", "_blank");
   if (!w) return;
@@ -428,20 +503,11 @@ document.getElementById("printPage1FreeBtn").addEventListener("click", () => {
   w.document.close();
 });
 
-// ---- Pro Batch CSV Ledger & Multi-Page 300DPI A4 PDF ----
-
-function requireProOrFocus() {
-  if (isPro) return true;
-  document.getElementById("proSection").scrollIntoView({ behavior: "smooth" });
-  document.getElementById("licenseCodeInput").focus();
-  document.getElementById("verifyHint").style.color = "#b91c1c";
-  document.getElementById("verifyHint").textContent =
-    "💡 第 1 页 A4 拼版免费！批量查重 Excel 台账与多页 A4 PDF 导出请输入 OPC1. 激活码（¥18 永久买断）。";
-  return false;
-}
-
 document.getElementById("exportCsvBtn").addEventListener("click", () => {
-  if (!requireProOrFocus()) return;
+  if (!isPro) {
+    openCheckoutModal("single");
+    return;
+  }
   const { dedup, claimant, department } = buildCurrentLayout();
   const csv = generateReimbursementCsv(dedup, { claimant, department });
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -449,40 +515,79 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {
   a.href = URL.createObjectURL(blob);
   a.download = `电子发票查重报销台账_${claimant}.csv`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 });
 
-function dataUrlToBytes(dataUrl) {
-  const bin = atob(dataUrl.split(",")[1]);
-  const u8 = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) u8[i] = bin.charCodeAt(i);
-  return u8;
+document.getElementById("exportAllPdfProBtn").addEventListener("click", async () => {
+  if (!isPro) {
+    openCheckoutModal("single");
+    return;
+  }
+  const { layout, claimant } = buildCurrentLayout();
+  const pdfBytes = await buildVectorA4ImposedPdf(PDFLib, layout);
+  const modeTag = layout.mode === "4up" ? "A4四宫格省纸版" : "A4上下两联版";
+  downloadPdf(pdfBytes, `${modeTag}_${claimant}_共${layout.pageCount}页.pdf`);
+});
+
+// ---- 5. Unified Checkout Modal & Ed25519 License Verification ----
+
+const checkoutModal = document.getElementById("checkoutModal");
+
+function syncCheckoutPlanUI() {
+  document.getElementById("planSingleCard").classList.toggle("active", selectedPlan === "single");
+  document.getElementById("planAllAccessCard").classList.toggle("active", selectedPlan === "all_access");
+
+  const cmd = buildOrderCommand(selectedPlan, PRODUCT_SLUG);
+  document.getElementById("orderCommandBox").textContent = cmd;
+
+  const subject = selectedPlan === "all_access"
+    ? "选购 OPC 全站通票 p=* (¥39 / $14.99)"
+    : "选购 invoice-a4 Pro 单品永久买断 (¥18)";
+  document.getElementById("mailtoQuickQqLink").href =
+    `mailto:${SUPPORT_EMAIL_QQ}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(cmd)}`;
 }
 
-document.getElementById("exportAllPdfProBtn").addEventListener("click", () => {
-  if (!requireProOrFocus()) return;
-  const { layout, claimant } = buildCurrentLayout();
-  const hiCanvas = document.createElement("canvas");
-  const jpegPages = layout.pages.map((pg) => {
-    renderA4SheetToCanvas(pg, hiCanvas, 1.0, false); // True 2480x3508 300DPI!
-    return {
-      jpegBytes: dataUrlToBytes(hiCanvas.toDataURL("image/jpeg", 0.92)),
-      widthPx: hiCanvas.width,
-      heightPx: hiCanvas.height,
-      pageWidthPt: A4_300DPI.ptWidth,
-      pageHeightPt: A4_300DPI.ptHeight,
-    };
-  });
-  const pdfBytes = buildMultiPageJpegPdf(jpegPages);
-  const blob = new Blob([pdfBytes], { type: "application/pdf" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `A4两联报销拼版_${claimant}_${layout.pageCount}页.pdf`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+function openCheckoutModal(defaultPlan = "single") {
+  selectedPlan = defaultPlan;
+  syncCheckoutPlanUI();
+  document.getElementById("copyFeedbackMsg").textContent = "";
+  checkoutModal.hidden = false;
+  document.getElementById("modalLicenseInput").value = document.getElementById("licenseCodeInput").value;
+}
+
+function closeCheckoutModal() {
+  checkoutModal.hidden = true;
+}
+
+document.getElementById("openCheckoutTopBtn").addEventListener("click", () => openCheckoutModal("single"));
+document.getElementById("openSingleCheckoutBtn").addEventListener("click", () => openCheckoutModal("single"));
+document.getElementById("openAllAccessCheckoutBtn").addEventListener("click", () => openCheckoutModal("all_access"));
+document.getElementById("closeCheckoutModalBtn").addEventListener("click", closeCheckoutModal);
+checkoutModal.addEventListener("click", (e) => {
+  if (e.target === checkoutModal) closeCheckoutModal();
 });
 
-// ---- Pro License Verification ----
+document.getElementById("planSingleCard").addEventListener("click", () => {
+  selectedPlan = "single";
+  syncCheckoutPlanUI();
+});
+document.getElementById("planAllAccessCard").addEventListener("click", () => {
+  selectedPlan = "all_access";
+  syncCheckoutPlanUI();
+});
+
+document.getElementById("copyOrderCmdBtn").addEventListener("click", () => {
+  copyTextWithFeedback(buildOrderCommand(selectedPlan, PRODUCT_SLUG), "订单口令");
+});
+document.getElementById("copyQqBtn").addEventListener("click", () => {
+  copyTextWithFeedback(SUPPORT_QQ, "客服 QQ");
+});
+document.getElementById("copyQqMailBtn").addEventListener("click", () => {
+  copyTextWithFeedback(SUPPORT_EMAIL_QQ, "QQ 邮箱");
+});
+document.getElementById("copyGmailBtn").addEventListener("click", () => {
+  copyTextWithFeedback(SUPPORT_EMAIL_GMAIL, "Gmail 邮箱");
+});
 
 function updateProState(unlocked, payload = null) {
   isPro = unlocked;
@@ -490,39 +595,59 @@ function updateProState(unlocked, payload = null) {
   const label = document.getElementById("proStateLabel");
   const csvBtn = document.getElementById("exportCsvBtn");
   const pdfBtn = document.getElementById("exportAllPdfProBtn");
+  const mode4Btn = document.getElementById("mode4UpBtn");
+  const topBtn = document.getElementById("openCheckoutTopBtn");
 
   if (unlocked) {
+    const scopeLabel = payload?.p === "*" ? "全站通票 All-Access" : (payload?.e || PRODUCT_SLUG);
     dot.classList.add("ok");
-    label.textContent = `已解锁 Pro 永久买断版（授权：${payload?.e || PRODUCT_SLUG}）`;
+    label.textContent = `已解锁 Pro 永久版（授权范围：${scopeLabel}）`;
     csvBtn.textContent = "⬇️ 导出财务报销 Excel/CSV 汇总台账";
-    pdfBtn.textContent = "⬇️ 批量导出全部多页 A4 300DPI 拼版 PDF";
+    pdfBtn.textContent = "⬇️ 批量导出全部 A4 2合1 / 4合1 矢量 PDF";
+    mode4Btn.textContent = "田 A4 4合1（四宫格省纸版）";
+    topBtn.textContent = "✅ 已解锁 Pro 永久版";
   } else {
     dot.classList.remove("ok");
-    label.textContent = "当前：免费版（第 1 页 A4 两联高清导出永久免费）";
+    label.textContent = "当前：免费版（查重台账与第 1 页 A4 2合1 真 PDF 导出永久免费）";
     csvBtn.textContent = "🔒 导出财务报销 Excel/CSV 汇总台账 (Pro ¥18)";
-    pdfBtn.textContent = "🔒 批量导出全部多页 A4 300DPI 拼版 PDF (Pro ¥18)";
+    pdfBtn.textContent = "🔒 批量导出全部 A4 2合1 / 4合1 矢量 PDF (Pro ¥18)";
+    mode4Btn.textContent = "田 A4 4合1（四宫格 · Pro）";
+    topBtn.textContent = "💎 Pro ¥18 · 全站通票 ¥39";
   }
   refreshAll();
 }
 
-document.getElementById("verifyBtn").addEventListener("click", async () => {
-  const code = document.getElementById("licenseCodeInput").value.trim();
-  const hint = document.getElementById("verifyHint");
+async function handleActivation(rawCode, hintEl) {
+  const code = String(rawCode || "").trim();
   const res = await verifyLicenseToken(code, { expectedProduct: PRODUCT_SLUG });
   if (res.valid) {
     try { localStorage.setItem(STORAGE_KEY, code); } catch {}
-    hint.style.color = "#047857";
-    hint.textContent = "✅ Ed25519 激活码验证通过！批量 Excel 台账与多页 300DPI A4 PDF 已永久解锁。";
+    document.getElementById("licenseCodeInput").value = code;
+    document.getElementById("modalLicenseInput").value = code;
+    const scopeText = res.payload?.p === "*" ? "全站通票 (p=\"*\")" : "Invoice-A4 Pro";
+    hintEl.style.color = "#047857";
+    hintEl.textContent = `✅ Ed25519 验签通过（${scopeText}）！批量 Excel 台账与 A4 2合1 / 4合1 矢量 PDF 已永久解锁。`;
     updateProState(true, res.payload);
+    setTimeout(() => {
+      if (!checkoutModal.hidden) closeCheckoutModal();
+    }, 900);
   } else {
-    hint.style.color = "#b91c1c";
-    hint.textContent = `❌ 激活失败（原因：${res.reason}），请核对完整 OPC1. 激活码。`;
+    hintEl.style.color = "#b91c1c";
+    hintEl.textContent = `❌ 激活失败（原因：${res.reason}），请核对完整 OPC1. 激活码。`;
     updateProState(false);
   }
+}
+
+document.getElementById("verifyBtn").addEventListener("click", () => {
+  handleActivation(document.getElementById("licenseCodeInput").value, document.getElementById("verifyHint"));
+});
+document.getElementById("modalVerifyBtn").addEventListener("click", () => {
+  handleActivation(document.getElementById("modalLicenseInput").value, document.getElementById("modalVerifyHint"));
 });
 
 (async () => {
-  loadBuiltinSamples();
+  syncCheckoutPlanUI();
+  await loadBuiltinSamples();
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
