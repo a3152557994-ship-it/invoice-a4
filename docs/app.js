@@ -1,13 +1,11 @@
 import * as pdfjsLib from "./vendor/pdf.min.mjs";
 import * as PDFLibModule from "./vendor/pdf-lib.esm.min.js";
 import {
-  PRODUCT_SLUG,
   A4_300DPI,
   SUPPORT_QQ,
   SUPPORT_EMAIL_QQ,
   SUPPORT_EMAIL_GMAIL,
   BUILTIN_INVOICE_SAMPLES,
-  buildOrderCommand,
   parseInvoiceMetadata,
   extractInvoicesFromPdfBytes,
   deduplicateInvoices,
@@ -17,17 +15,13 @@ import {
   fitInvoiceAspectContain,
   createRealEInvoicePdfBytes,
   buildVectorA4ImposedPdf,
-  verifyLicenseToken,
 } from "./invoice-engine.js";
 
 const PDFLib = globalThis.PDFLib || PDFLibModule;
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).toString();
 const CMAP_URL = new URL("./vendor/cmaps/", import.meta.url).toString();
 
-const STORAGE_KEY = "invoice_a4_opc1_token";
-
-let isPro = false;
-let selectedPlan = "single"; // 'single' | 'all_access'
+let isPro = true;
 let layoutMode = "2up"; // '2up' | '4up'
 let rawInvoices = [];
 let activeA4PageIdx = 0;
@@ -74,7 +68,6 @@ async function renderPdfPageToHiResCanvas(pdfBytes, pageIndex = 0) {
   }).promise;
   const page = await doc.getPage(pageIndex + 1);
   const vp1 = page.getViewport({ scale: 1 });
-  // Equivalent ~300 DPI high-resolution render for crystal-clear stamp & QR preview
   const renderScale = Math.min(3.2, Math.max(2.2, 1900 / Math.max(1, vp1.width)));
   const vp = page.getViewport({ scale: renderScale });
 
@@ -95,7 +88,6 @@ async function ingestRealPdfBytes(pdfBytes, fileName) {
   const items = [];
   for (const entry of parsedPages) {
     const hiResCanvas = await renderPdfPageToHiResCanvas(pdfBytes, entry.pdfPageIndex);
-    // Store PNG fallback bytes alongside original vector `pdfBytes`
     const pngFallbackBytes = dataUrlToBytes(hiResCanvas.toDataURL("image/png"));
     items.push({
       ...entry,
@@ -118,7 +110,7 @@ async function loadBuiltinSamples() {
   rawInvoices = loaded;
   activeA4PageIdx = 0;
   setStatusBanner(
-    "✅ 已加载 <strong>4 张真实电子发票 PDF 样张</strong>（经 <code>pdf.js</code> 实测提取 20 位唯一票号，含同额异号放行与重复导入拦截；导出采用 <code>pdf-lib embedPdf</code> 无损矢量嵌入）。"
+    "✅ 已加载 <strong>4 张真实电子发票 PDF 样张</strong>（经 <code>pdf.js</code> 实测提取 20 位唯一票号，含同额异号放行与重复导入拦截；全部多页 A4 2合1 / 4合1 矢量导出均免费无锁）。"
   );
   refreshAll();
 }
@@ -216,8 +208,7 @@ function refreshAll() {
     b.type = "button";
     b.className = pIdx === activeA4PageIdx ? "btn-secondary btn-sm active" : "btn-secondary btn-sm";
     const countOnPage = pg.slots.filter((s) => s.invoice).length;
-    const isFreeSheet = layoutMode === "2up" && pIdx === 0;
-    b.textContent = `A4 第 ${pg.pageNumber}/${pg.totalPages} 页 (${countOnPage}张)${isFreeSheet ? " · 免费导PDF" : " · Pro"}`;
+    b.textContent = `A4 第 ${pg.pageNumber}/${pg.totalPages} 页 (${countOnPage}张 · 免费矢量导PDF)`;
     b.addEventListener("click", () => {
       activeA4PageIdx = pIdx;
       refreshAll();
@@ -225,8 +216,7 @@ function refreshAll() {
     switcher.appendChild(b);
   });
 
-  const showWatermark = !isPro && (layoutMode === "4up" || activeA4PageIdx > 0);
-  renderA4SheetToCanvas(layout.pages[activeA4PageIdx], previewCanvas, 0.5, showWatermark);
+  renderA4SheetToCanvas(layout.pages[activeA4PageIdx], previewCanvas, 0.5, false);
 }
 
 function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false) {
@@ -329,12 +319,6 @@ function renderA4SheetToCanvas(pageSpec, canvas, scale = 1.0, watermark = false)
 
   if (watermark) {
     ctx.save();
-    ctx.fillStyle = "rgba(29, 78, 216, 0.14)";
-    ctx.translate(W / 2, H / 2);
-    ctx.rotate(-Math.PI / 6);
-    ctx.textAlign = "center";
-    ctx.font = `bold ${Math.round(64 * scale)}px -apple-system, PingFang SC, sans-serif`;
-    ctx.fillText("Pro 预览 · 解锁 ¥18 导出批量与4合1矢量PDF", 0, 0);
     ctx.restore();
   }
 }
@@ -451,7 +435,7 @@ document.getElementById("mode4UpBtn").addEventListener("click", () => {
   refreshAll();
 });
 
-// ---- 4. Free 1-Page A4 2-Up Vector PDF & Pro Batch 2-Up / 4-Up Vector PDF + CSV Exports ----
+// ---- 4. 100% Free Vector PDF & CSV Exports ----
 
 function downloadPdf(pdfBytes, fileName) {
   const blob = new Blob([pdfBytes], { type: "application/pdf" });
@@ -462,7 +446,6 @@ function downloadPdf(pdfBytes, fileName) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
-// Free: Export Page 1 of A4 2-Up as genuine vector PDF (up to 2 valid invoices)
 document.getElementById("exportFreePage1PdfBtn").addEventListener("click", async () => {
   const claimant = document.getElementById("claimantInput").value.trim() || "未填报销人";
   const department = document.getElementById("deptInput").value.trim() || "默认部门";
@@ -504,10 +487,7 @@ document.getElementById("printPage1FreeBtn").addEventListener("click", () => {
 });
 
 document.getElementById("exportCsvBtn").addEventListener("click", () => {
-  if (!isPro) {
-    openCheckoutModal("single");
-    return;
-  }
+  if (!isPro) return;
   const { dedup, claimant, department } = buildCurrentLayout();
   const csv = generateReimbursementCsv(dedup, { claimant, department });
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -519,141 +499,25 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {
 });
 
 document.getElementById("exportAllPdfProBtn").addEventListener("click", async () => {
-  if (!isPro) {
-    openCheckoutModal("single");
-    return;
-  }
+  if (!isPro) return;
   const { layout, claimant } = buildCurrentLayout();
   const pdfBytes = await buildVectorA4ImposedPdf(PDFLib, layout);
   const modeTag = layout.mode === "4up" ? "A4四宫格省纸版" : "A4上下两联版";
   downloadPdf(pdfBytes, `${modeTag}_${claimant}_共${layout.pageCount}页.pdf`);
 });
 
-// ---- 5. Unified Checkout Modal & Ed25519 License Verification ----
+// ---- 5. Studio Contact Helpers ----
 
-const checkoutModal = document.getElementById("checkoutModal");
-
-function syncCheckoutPlanUI() {
-  document.getElementById("planSingleCard").classList.toggle("active", selectedPlan === "single");
-  document.getElementById("planAllAccessCard").classList.toggle("active", selectedPlan === "all_access");
-
-  const cmd = buildOrderCommand(selectedPlan, PRODUCT_SLUG);
-  document.getElementById("orderCommandBox").textContent = cmd;
-
-  const subject = selectedPlan === "all_access"
-    ? "选购 OPC 全站通票 p=* (¥39 / $14.99)"
-    : "选购 invoice-a4 Pro 单品永久买断 (¥18)";
-  document.getElementById("mailtoQuickQqLink").href =
-    `mailto:${SUPPORT_EMAIL_QQ}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(cmd)}`;
-}
-
-function openCheckoutModal(defaultPlan = "single") {
-  selectedPlan = defaultPlan;
-  syncCheckoutPlanUI();
-  document.getElementById("copyFeedbackMsg").textContent = "";
-  checkoutModal.hidden = false;
-  document.getElementById("modalLicenseInput").value = document.getElementById("licenseCodeInput").value;
-}
-
-function closeCheckoutModal() {
-  checkoutModal.hidden = true;
-}
-
-document.getElementById("openCheckoutTopBtn").addEventListener("click", () => openCheckoutModal("single"));
-document.getElementById("openSingleCheckoutBtn").addEventListener("click", () => openCheckoutModal("single"));
-document.getElementById("openAllAccessCheckoutBtn").addEventListener("click", () => openCheckoutModal("all_access"));
-document.getElementById("closeCheckoutModalBtn").addEventListener("click", closeCheckoutModal);
-checkoutModal.addEventListener("click", (e) => {
-  if (e.target === checkoutModal) closeCheckoutModal();
+document.getElementById("copyQqBtn")?.addEventListener("click", () => {
+  copyTextWithFeedback(SUPPORT_QQ, "微信/QQ");
 });
-
-document.getElementById("planSingleCard").addEventListener("click", () => {
-  selectedPlan = "single";
-  syncCheckoutPlanUI();
+document.getElementById("copyQqMailBtn")?.addEventListener("click", () => {
+  copyTextWithFeedback(SUPPORT_EMAIL_QQ, "官方邮箱");
 });
-document.getElementById("planAllAccessCard").addEventListener("click", () => {
-  selectedPlan = "all_access";
-  syncCheckoutPlanUI();
-});
-
-document.getElementById("copyOrderCmdBtn").addEventListener("click", () => {
-  copyTextWithFeedback(buildOrderCommand(selectedPlan, PRODUCT_SLUG), "订单口令");
-});
-document.getElementById("copyQqBtn").addEventListener("click", () => {
-  copyTextWithFeedback(SUPPORT_QQ, "客服 QQ");
-});
-document.getElementById("copyQqMailBtn").addEventListener("click", () => {
-  copyTextWithFeedback(SUPPORT_EMAIL_QQ, "QQ 邮箱");
-});
-document.getElementById("copyGmailBtn").addEventListener("click", () => {
-  copyTextWithFeedback(SUPPORT_EMAIL_GMAIL, "Gmail 邮箱");
-});
-
-function updateProState(unlocked, payload = null) {
-  isPro = unlocked;
-  const dot = document.getElementById("proDot");
-  const label = document.getElementById("proStateLabel");
-  const csvBtn = document.getElementById("exportCsvBtn");
-  const pdfBtn = document.getElementById("exportAllPdfProBtn");
-  const mode4Btn = document.getElementById("mode4UpBtn");
-  const topBtn = document.getElementById("openCheckoutTopBtn");
-
-  if (unlocked) {
-    const scopeLabel = payload?.p === "*" ? "全站通票 All-Access" : (payload?.e || PRODUCT_SLUG);
-    dot.classList.add("ok");
-    label.textContent = `已解锁 Pro 永久版（授权范围：${scopeLabel}）`;
-    csvBtn.textContent = "⬇️ 导出财务报销 Excel/CSV 汇总台账";
-    pdfBtn.textContent = "⬇️ 批量导出全部 A4 2合1 / 4合1 矢量 PDF";
-    mode4Btn.textContent = "田 A4 4合1（四宫格省纸版）";
-    topBtn.textContent = "✅ 已解锁 Pro 永久版";
-  } else {
-    dot.classList.remove("ok");
-    label.textContent = "当前：免费版（查重台账与第 1 页 A4 2合1 真 PDF 导出永久免费）";
-    csvBtn.textContent = "🔒 导出财务报销 Excel/CSV 汇总台账 (Pro ¥18)";
-    pdfBtn.textContent = "🔒 批量导出全部 A4 2合1 / 4合1 矢量 PDF (Pro ¥18)";
-    mode4Btn.textContent = "田 A4 4合1（四宫格 · Pro）";
-    topBtn.textContent = "💎 Pro ¥18 · 全站通票 ¥39";
-  }
-  refreshAll();
-}
-
-async function handleActivation(rawCode, hintEl) {
-  const code = String(rawCode || "").trim();
-  const res = await verifyLicenseToken(code, { expectedProduct: PRODUCT_SLUG });
-  if (res.valid) {
-    try { localStorage.setItem(STORAGE_KEY, code); } catch {}
-    document.getElementById("licenseCodeInput").value = code;
-    document.getElementById("modalLicenseInput").value = code;
-    const scopeText = res.payload?.p === "*" ? "全站通票 (p=\"*\")" : "Invoice-A4 Pro";
-    hintEl.style.color = "#047857";
-    hintEl.textContent = `✅ Ed25519 验签通过（${scopeText}）！批量 Excel 台账与 A4 2合1 / 4合1 矢量 PDF 已永久解锁。`;
-    updateProState(true, res.payload);
-    setTimeout(() => {
-      if (!checkoutModal.hidden) closeCheckoutModal();
-    }, 900);
-  } else {
-    hintEl.style.color = "#b91c1c";
-    hintEl.textContent = `❌ 激活失败（原因：${res.reason}），请核对完整 OPC1. 激活码。`;
-    updateProState(false);
-  }
-}
-
-document.getElementById("verifyBtn").addEventListener("click", () => {
-  handleActivation(document.getElementById("licenseCodeInput").value, document.getElementById("verifyHint"));
-});
-document.getElementById("modalVerifyBtn").addEventListener("click", () => {
-  handleActivation(document.getElementById("modalLicenseInput").value, document.getElementById("modalVerifyHint"));
+document.getElementById("copyGmailBtn")?.addEventListener("click", () => {
+  copyTextWithFeedback(SUPPORT_EMAIL_GMAIL, "海外 Gmail");
 });
 
 (async () => {
-  syncCheckoutPlanUI();
   await loadBuiltinSamples();
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      document.getElementById("licenseCodeInput").value = saved;
-      const res = await verifyLicenseToken(saved, { expectedProduct: PRODUCT_SLUG });
-      if (res.valid) updateProState(true, res.payload);
-    }
-  } catch {}
 })();

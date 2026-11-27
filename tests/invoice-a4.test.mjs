@@ -64,9 +64,11 @@ test("src/invoice-engine.mjs and docs/invoice-engine.js stay byte-identical, leg
   assert.equal(srcBytes.includes(bannedFnName), false, "Fake synthetic invoice canvas must not exist in engine");
   assert.equal(appJs.includes('new TextDecoder("utf-8"'), false, "Raw UTF-8 PDF TextDecoder hack must be removed");
 
-  // Verify unified checkout pricing & contacts
-  assert.ok(html.includes("¥39 / $14.99"));
-  assert.ok(html.includes("3152557994"));
+  // Verify 100% free open-access UI & studio backend contacts
+  assert.equal(html.includes("OPC1."), false);
+  assert.ok(appJs.includes("let isPro = true;"));
+  assert.ok(html.includes("数创引擎工作室"));
+  assert.ok(html.includes("3152557994@qq.com"));
   assert.equal(html.includes("168"), false);
   assert.equal(html.includes("$49"), false);
   assert.ok(buildOrderCommand("all_access").includes("¥39 / $14.99"));

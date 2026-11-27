@@ -1,13 +1,14 @@
 # Invoice-A4 (真数电票 PDF 精准查重台账与 A4 2合1 / 4合1 矢量省纸拼版)
 
-> Zero-login, zero-upload offline electronic invoice PDF exact-number deduplication ledger & lossless vector A4 2-up and 4-up reimbursement PDF layout generator.
+> 100% Free, Zero-login, zero-upload offline electronic invoice PDF exact-number deduplication ledger & lossless vector A4 2-up and 4-up reimbursement PDF layout generator.
 
 - Live Tool: https://a3152557994-ship-it.github.io/invoice-a4/
+- OPC Free Hub (18 Tools): https://a3152557994-ship-it.github.io/opc-tools/
 - Repository: https://github.com/a3152557994-ship-it/invoice-a4
 - Product Slug: `invoice-a4`
-- Pricing: Free deduplication ledger & Page-1 A4 2-up vector PDF export; Pro Batch 2-up / 4-up Vector PDF + Excel/CSV Ledger ¥18 RMB lifetime buyout or All-Access Pass (`p="*"`) ¥39 RMB / $14.99 USD (`OPC1.` Ed25519 license)
-- Contact: QQ 3152557994 · 3152557994@qq.com / a3152557994@gmail.com
+- Pricing: ¥0 / $0 — 100% Free & Open Source (unlimited invoice deduplication, multi-page A4 2-up / 4-up vector PDF export, and Excel/CSV ledger export unlocked with zero registration or activation code)
+- Enterprise Customization (数创引擎工作室): Official Email `3152557994@qq.com` (Overseas: `a3152557994@gmail.com`) · WeChat/QQ `3152557994`
 
 ## Core Capabilities
 1. **True PDF Engine (Local `pdf.js` + `pdf-lib` `embedPdf`)**: Extracts 20-digit All-Digital E-Invoice (数电票) numbers, dates, totals, and buyer/seller names directly from PDF text layers, and embeds original vector invoice pages into standard A4 (`595.28 × 841.89 pt`) with zero blur on tax stamps or QR codes.
-2. **A4 2-Up & 4-Up Modes**: Supports both 2-up (top/bottom halves) and 4-up (2x2 grid) A4 reimbursement PDFs with dashed cut lines and claimant summary bar.
+2. **A4 2-Up & 4-Up Modes (100% Free)**: Supports both 2-up (top/bottom halves) and 4-up (2x2 grid) A4 reimbursement PDFs with dashed cut lines, claimant summary bar, and UTF-8 BOM Excel/CSV export.
