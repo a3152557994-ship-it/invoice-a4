@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Invoice-A4 真数电票 PDF 精准查重台账 &amp; A4 2合1 / 4合1 矢量省纸报销拼版工具（100% 免费开放）</title>
-  <meta name="description" content="100% 免费开放、免登录、免激活码、零上传云端：内置本地 pdf.js 与 pdf-lib 引擎，直读真实数电票 .pdf 提取 20 位唯一票号精准去重，无水印免费导出多页 A4 2合1 / 4合1 报销 PDF 与财务 Excel/CSV 台账。">
+  <title>Invoice-A4 · 发票查重、台账与 A4 拼版</title>
+  <meta name="description" content="用四张模拟发票试一遍查重。核对票号、金额和日期，再排成 A4 页面或导出 CSV 台账。">
   <link rel="canonical" href="https://a3152557994-ship-it.github.io/invoice-a4/">
   <link rel="stylesheet" href="./style.css">
   <script type="application/ld+json">
@@ -25,7 +25,7 @@
 </head>
 <body>
   <div style="background:linear-gradient(90deg,#064e3b,#0f172a);border-bottom:1px solid #10b981;padding:8px 14px;text-align:center;font-size:13px;color:#f8fafc;">
-    🎉 <strong>全站 18 款效率与防封微工具 100% 免费开放：</strong>免注册·免激活码·纯本地隐私 👉 <a href="https://a3152557994-ship-it.github.io/opc-tools/" style="color:#6ee7b7;font-weight:700;text-decoration:underline;">前往 OPC 免费总站 →</a>
+    <strong>还想找别的工具？</strong> <a href="https://a3152557994-ship-it.github.io/opc-tools/" style="color:#6ee7b7;font-weight:700;text-decoration:underline;">浏览工具目录 →</a>
   </div>
 
   <header class="topbar">
@@ -33,35 +33,33 @@
       <div class="brand">
         <span class="logo-box">票A4</span>
         <div>
-          <span class="brand-title">Invoice-A4 真数电票 PDF 查重与矢量拼版</span>
-          <span class="brand-sub">100% 免费免码 · 零上传 · 保留税局红章二维码无损嵌入 · A4 2合1 / 4合1 标准报销 PDF</span>
+          <span class="brand-title">Invoice-A4 · 发票拼版</span>
+          <span class="brand-sub">核对票号 · 导出报销台账</span>
         </div>
       </div>
       <div class="top-links">
-        <a href="#a4PreviewSection" class="btn-secondary btn-sm">A4 2合1 / 4合1 预览</a>
-        <a href="#backendHub" class="pro-badge-btn" style="text-decoration:none;">🎉 100% 免费无限版 · 企业定制</a>
+        <a href="#a4PreviewSection" class="btn-secondary btn-sm">A4 预览</a>
+        <a href="#backendHub" class="pro-badge-btn" style="text-decoration:none;">免费使用 · 咨询定制</a>
       </div>
     </div>
   </header>
 
   <main class="container">
     <section class="hero">
-      <span class="hero-pill">100% 免费全量开放 · 真 PDF 矢量引擎：保留监制红章与二维码无限放大不糊 · 同金额打车票绝不误判重复</span>
-      <h1>拖入真实电子发票 .PDF 秒级按「唯一票号」排雷，<br>免费无水印导出标准 A4 2合1（上下两联）与 4合1（四宫格）真 PDF</h1>
-      <p class="hero-desc">
-        内置本地 <code>pdf.js</code> 文本层提取与 <code>pdf-lib</code> 原始发票矢量缩放嵌入引擎：100% 保留税局监制章、销方专用章与二维码！无限张数批量查重、财务 Excel/CSV 台账与多页 A4 2合1 / 4合1 矢量 PDF 导出<strong>全部 ¥0 免激活码直用</strong>！
-      </p>
+      <span class="hero-pill">网页版免费 · 每页可排两张或四张</span>
+      <h1>发票按票号查重，再排成 A4</h1>
+      <p class="hero-desc">金额一样的两张票，票号也一样吗？用示例看一遍查重结果，核对要保留的发票，再导出 PDF 或台账。图片版或无法读取的票号请手动确认。</p>
     </section>
 
     <!-- STEP 1: INPUT & SAMPLE BAR -->
     <section class="card">
       <div class="card-head">
         <div>
-          <span class="eyebrow">STEP 1 · 批量拖入真实电子发票 .PDF / 图片 / XML</span>
-          <h2>本地 pdf.js 解析真实数电票（提取 20 位发票号、日期、金额、购销双方）</h2>
+          <span class="eyebrow">第一步，先试样例或导入 PDF、图片、XML</span>
+          <h2>核对票号、日期、金额和购销双方</h2>
         </div>
         <div class="head-actions">
-          <button id="load4SamplesBtn" class="btn-primary" type="button">⚡ 一键加载 4 张真实数电票 PDF（测同额放行 + 真重拦截）</button>
+          <button id="load4SamplesBtn" class="btn-primary" type="button">试四张样票，看同额和重复发票如何区分</button>
           <button id="clearAllBtn" class="btn-ghost btn-sm" type="button">清空列表</button>
         </div>
       </div>
@@ -69,7 +67,7 @@
       <div class="import-grid">
         <label class="dropzone" id="dropzone">
           <input id="invoiceFilesInput" type="file" accept="application/pdf,.pdf,image/*,.xml,.txt" multiple hidden>
-          <div class="drop-title">📥 点击选择或批量拖入真实电子发票 .PDF 原件 / 图片 / XML</div>
+          <div class="drop-title">点击选择或拖入 PDF、图片或 XML 文件</div>
           <div class="drop-sub">自动使用 pdf.js 提取 20 位数电票或传统代码+号码，并以 300DPI 原样渲染红章票面；拼版导出时采用 pdf-lib 矢量无损嵌入</div>
         </label>
 
@@ -80,7 +78,7 @@
       </div>
 
       <div id="parseStatusBanner" class="status-banner">
-        ✅ 本地离线 PDF 引擎就绪（零云端上传 · 全功能免码免费）。已加载真实矢量电子发票样张。
+        准备模拟发票中，演示材料不能用于报销。
       </div>
 
       <div class="meta-bar">
@@ -158,28 +156,28 @@
     <section id="backendHub" class="card pro-card">
       <div style="margin-bottom:18px;">
         <span class="eyebrow">100% FREE &amp; PRIVACY-FIRST · 免注册 · 免激活码 · 纯本地隐私</span>
-        <h2>🎉 全站 18 款效率与防封微工具 100% 免费开放</h2>
+        <h2>下载与合作</h2>
         <p class="pro-sub">
           Invoice-A4 的多页 A4 2合1 / 4合1 无损矢量拼版、唯一票号查重与财务 Excel/CSV 汇总台账均已零门槛永久免费开放，不设任何付费锁。若您需要离线备份包或企业专属财务自动化定制，欢迎通过以下官方渠道支持与合作：
         </p>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;">
         <div style="background:rgba(15,23,42,0.04);border:1px solid #cbd5e1;border-radius:14px;padding:18px;">
-          <strong style="display:block;font-size:16px;margin-bottom:8px;">1. 📥 离线百宝箱一键转存（网盘拉新通道）</strong>
+          <strong style="display:block;font-size:16px;margin-bottom:8px;">1. 离线资源</strong>
           <p style="font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 12px;">
-            免费一键领取全站 18 款纯本地效率微工具离线合集、财务报销表格模板库与 AI 防封实操手册，断网内网电脑也能随拷随用。
+            目录里有可直接下载的资源，也有需要邮件索取的合集。先看说明，再选适合自己设备的版本。
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a href="https://a3152557994-ship-it.github.io/opc-tools/#vault-pack" target="_blank" rel="noopener" class="btn-primary btn-sm" style="text-decoration:none;">📦 前往领取全套离线百宝箱 →</a>
+            <a href="https://a3152557994-ship-it.github.io/opc-tools/#vault-pack" target="_blank" rel="noopener" class="btn-primary btn-sm" style="text-decoration:none;">查看下载方式 →</a>
             <a href="https://github.com/a3152557994-ship-it/invoice-a4" target="_blank" rel="noopener" class="btn-secondary btn-sm" style="text-decoration:none;">源码仓库</a>
           </div>
         </div>
 
         <div style="background:rgba(15,23,42,0.04);border:1px solid #10b981;border-radius:14px;padding:18px;">
-          <strong style="display:block;font-size:16px;margin-bottom:8px;">2. 🏢 企业/个人省心定制代办（数创引擎工作室）</strong>
+          <strong style="display:block;font-size:16px;margin-bottom:8px;">2. 发票拼版与台账 · 数创引擎工作室</strong>
           <p style="font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 12px;">
-            承接企业私有化财务票据核验脚本、OA/ERP 台账批量对接、标书/合同风控规则定制，以及微信/支付宝/抖音小程序与苹果 App 定做。
+            说说每页要放几张、哪些字段用来查重、台账最后导入哪里。可用虚构号码演示，不用发真实发票。
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a href="mailto:3152557994@qq.com?cc=a3152557994@gmail.com&subject=%E3%80%90%E6%95%B0%E5%88%9B%E5%BC%95%E6%93%8E%E5%B7%A5%E4%BD%9C%E5%AE%A4%E3%80%91%E8%B4%A2%E5%8A%A1%E8%87%AA%E5%8A%A8%E5%8C%96%2F%E5%AE%9A%E5%88%B6%E5%92%A8%E8%AF%A2%20(Invoice-A4)" class="btn-primary btn-sm" style="text-decoration:none;">✉️ 邮件咨询：3152557994@qq.com</a>
@@ -190,13 +188,13 @@
         </div>
 
         <div style="background:rgba(15,23,42,0.04);border:1px solid #cbd5e1;border-radius:14px;padding:18px;">
-          <strong style="display:block;font-size:16px;margin-bottom:8px;">3. ☁️ 严选开发者基础设施推荐 &amp; 开源赞赏</strong>
+          <strong style="display:block;font-size:16px;margin-bottom:8px;">3. 推荐资料与开源支持</strong>
           <p style="font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 12px;">
-            团队自用合规云赠金通道（AWS Bedrock / Vertex AI）、固定住宅 ISP 网络环境指南，以及 GitHub 开源 Star 与社区赞赏支持。
+            这里列有第三方资料和项目源码。部分推荐链接可能让工作室获得佣金，使用前请查看对方的条件。
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a href="https://a3152557994-ship-it.github.io/claude-guard/#guides" target="_blank" rel="noopener" class="btn-secondary btn-sm" style="text-decoration:none;">☁️ 合规云与网络指南</a>
-            <a href="https://github.com/a3152557994-ship-it/invoice-a4" target="_blank" rel="noopener" class="btn-secondary btn-sm" style="text-decoration:none;">⭐ GitHub Star 赞赏</a>
+            <a href="https://a3152557994-ship-it.github.io/claude-guard/#guides" target="_blank" rel="noopener" class="btn-secondary btn-sm" style="text-decoration:none;">查看参考资料</a>
+            <a href="https://github.com/a3152557994-ship-it/invoice-a4" target="_blank" rel="noopener" class="btn-secondary btn-sm" style="text-decoration:none;">在 GitHub 上收藏</a>
           </div>
         </div>
       </div>

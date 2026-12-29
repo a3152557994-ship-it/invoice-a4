@@ -100,7 +100,7 @@ async function ingestRealPdfBytes(pdfBytes, fileName) {
 }
 
 async function loadBuiltinSamples() {
-  setStatusBanner("⏳ 正在生成并由本地 pdf.js 解析 4 张真实数电票 PDF 原件...");
+  setStatusBanner("正在本机生成并读取四张模拟发票…");
   const loaded = [];
   for (const sample of BUILTIN_INVOICE_SAMPLES) {
     const realPdfBytes = await createRealEInvoicePdfBytes(PDFLib, sample);
@@ -110,7 +110,7 @@ async function loadBuiltinSamples() {
   rawInvoices = loaded;
   activeA4PageIdx = 0;
   setStatusBanner(
-    "✅ 已加载 <strong>4 张真实电子发票 PDF 样张</strong>（经 <code>pdf.js</code> 实测提取 20 位唯一票号，含同额异号放行与重复导入拦截；全部多页 A4 2合1 / 4合1 矢量导出均免费无锁）。"
+    "已载入 <strong>4 张模拟发票</strong>，仅供演示，不能用于报销。请看同额的两张票是否同号，再检查哪张被重复导入。"
   );
   refreshAll();
 }
@@ -133,22 +133,22 @@ function refreshAll() {
   // 1. Update KPI strip
   const kpiStrip = document.getElementById("kpiStrip");
   kpiStrip.innerHTML = `
-    <div class="kpi ok"><span>合格入账张数</span><strong>${dedup.summary.validCount} 张</strong></div>
-    <div class="kpi dup"><span>精准拦截真重复</span><strong>${dedup.summary.duplicateCount} 张 (-¥${dedup.summary.duplicateInterceptedAmount.toFixed(2)})</strong></div>
-    <div class="kpi ok"><span>合格报销总额</span><strong>¥${dedup.summary.totalValidAmount.toFixed(2)}</strong></div>
+    <div class="kpi ok"><span>去重后保留</span><strong>${dedup.summary.validCount} 张</strong></div>
+    <div class="kpi dup"><span>识别为重复</span><strong>${dedup.summary.duplicateCount} 张 (-¥${dedup.summary.duplicateInterceptedAmount.toFixed(2)})</strong></div>
+    <div class="kpi ok"><span>保留合计</span><strong>¥${dedup.summary.totalValidAmount.toFixed(2)}</strong></div>
   `;
 
   // 2. Render Ledger Table
   const tbody = document.getElementById("ledgerTbody");
   tbody.innerHTML = "";
   if (dedup.items.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">暂无发票，请点击上方『⚡ 一键加载 4 张真实数电票 PDF』或直接拖入电子发票 .pdf 文件</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:24px;">列表为空。可点击上方“试四张样票”重新载入演示数据。</td></tr>`;
   } else {
     dedup.items.forEach((item, idx) => {
       const tr = document.createElement("tr");
       if (item.isDuplicate) tr.className = "row-dup";
 
-      let badgeHtml = `<span class="badge-ok">✅ 唯一通过</span>`;
+      let badgeHtml = `<span class="badge-ok">保留</span>`;
       if (item.isDuplicate) {
         badgeHtml = `<span class="badge-dup">🚫 重复已剔除 (同#${item.duplicateOfIndex + 1})</span>`;
       } else if (item.sameAmountDistinctNumber) {
